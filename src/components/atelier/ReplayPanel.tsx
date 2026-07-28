@@ -17,6 +17,10 @@ export const ReplayPanel: React.FC<ReplayPanelProps> = ({ manifest, events }) =>
     globalReplayEngine.startReplay(manifest.mission_id, (seq) => {
       setCurrentSeq(seq);
     });
+
+    // Leaving the tab must stop the ticker, otherwise it keeps running against
+    // an unmounted component.
+    return () => globalReplayEngine.pause();
   }, [manifest.mission_id]);
 
   const togglePlay = () => {
@@ -24,19 +28,21 @@ export const ReplayPanel: React.FC<ReplayPanelProps> = ({ manifest, events }) =>
       globalReplayEngine.pause();
       setIsPlaying(false);
     } else {
-      globalReplayEngine.play(manifest.mission_id);
+      globalReplayEngine.play(manifest.mission_id, () => setIsPlaying(false));
       setIsPlaying(true);
     }
   };
 
   const handleSeek = (newSeq: number) => {
+    // seek() pauses the engine, so the button has to follow.
     globalReplayEngine.seek(newSeq, manifest.mission_id);
+    setIsPlaying(false);
     setCurrentSeq(newSeq);
   };
 
   const handleSpeedChange = (newSpeed: number) => {
     setSpeed(newSpeed);
-    globalReplayEngine.setSpeed(newSpeed);
+    globalReplayEngine.setSpeed(newSpeed, manifest.mission_id);
   };
 
   const activeEvent = events.find((e) => e.sequence === currentSeq) || events[0];

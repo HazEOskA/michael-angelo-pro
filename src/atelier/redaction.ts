@@ -3,13 +3,23 @@
  * Centralized secret & token sanitization engine.
  */
 
-const SECRET_PATTERNS = [
-  /bearer\s+[a-zA-Z0-9_\-\.\~]+/gi,
-  /(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|password|credential|private[_-]?key)\s*[:=]\s*["']?([^\s"';,]+)["']?/gi,
-  /HF_[A-Z0-9_]+/g,
-  /NVIDIA_[A-Z0-9_]+/g,
-  /sk-[a-zA-Z0-9]{32,}/g,
-  /eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g, // JWT tokens
+const REDACTED = '[REDACTED_BY_ATELIER]';
+
+/**
+ * `keyed` patterns carry a `key = value` shape, so only the value is replaced and
+ * the key stays readable. Everything else is a bare secret and is replaced whole.
+ */
+const SECRET_PATTERNS: Array<{ pattern: RegExp; keyed?: boolean }> = [
+  { pattern: /bearer\s+[a-zA-Z0-9_\-\.\~]+/gi },
+  {
+    pattern:
+      /(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|password|credential|private[_-]?key)\s*[:=]\s*["']?([^\s"';,]+)["']?/gi,
+    keyed: true,
+  },
+  { pattern: /HF_[A-Z0-9_]+/g },
+  { pattern: /NVIDIA_[A-Z0-9_]+/g },
+  { pattern: /sk-[a-zA-Z0-9]{32,}/g },
+  { pattern: /eyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g }, // JWT tokens
 ];
 
 export interface RedactionResult<T> {
@@ -23,13 +33,17 @@ export function redactString(input: string): RedactionResult<string> {
   let count = 0;
   let result = input;
 
-  for (const pattern of SECRET_PATTERNS) {
+  for (const { pattern, keyed } of SECRET_PATTERNS) {
     result = result.replace(pattern, (match) => {
       count++;
-      if (match.toLowerCase().startsWith('bearer ')) {
-        return 'Bearer [REDACTED_BY_ATELIER]';
+      if (/^bearer\s/i.test(match)) {
+        return `Bearer ${REDACTED}`;
       }
-      return match.replace(/(=|:)\s*["']?.+?["']?$/, '$1 "[REDACTED_BY_ATELIER]"');
+      if (keyed) {
+        // Keep the key name, drop everything after the delimiter.
+        return match.replace(/([:=])[\s\S]*$/, `$1 "${REDACTED}"`);
+      }
+      return REDACTED;
     });
   }
 

@@ -22,6 +22,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { localAvatar } from '../../utils/avatar';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -40,7 +41,7 @@ const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   {
     rank: 1,
     operatorName: 'osabarca-dev',
-    avatarUrl: 'https://avatars.githubusercontent.com/u/100001?v=4',
+    avatarUrl: localAvatar('osabarca-dev'),
     countryFlag: '🇵🇱',
     agentSquadName: 'Sansovino Multi-Agent Sovereign',
     eloScore: 2890,
@@ -52,7 +53,7 @@ const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   {
     rank: 2,
     operatorName: 'cyber_da_vinci',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+    avatarUrl: localAvatar('cyber_da_vinci'),
     countryFlag: '🇩🇪',
     agentSquadName: 'Renaissance Neural Swarm',
     eloScore: 2710,
@@ -64,7 +65,7 @@ const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   {
     rank: 3,
     operatorName: 'hermes_scout_master',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
+    avatarUrl: localAvatar('hermes_scout_master'),
     countryFlag: '🇬🇧',
     agentSquadName: 'Hermes ArXiv Harvester v4',
     eloScore: 2540,
@@ -76,7 +77,7 @@ const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   {
     rank: 4,
     operatorName: 'alchemist_x',
-    avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=150&q=80',
+    avatarUrl: localAvatar('alchemist_x'),
     countryFlag: '🇫🇷',
     agentSquadName: 'Transmutation Guild Alpha',
     eloScore: 2380,
@@ -88,7 +89,7 @@ const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   {
     rank: 5,
     operatorName: 'pinocchio_guard',
-    avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=150&q=80',
+    avatarUrl: localAvatar('pinocchio_guard'),
     countryFlag: '🇳🇱',
     agentSquadName: 'ZK-Pinocchio Proof Defenders',
     eloScore: 2210,

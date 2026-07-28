@@ -7,7 +7,7 @@ dotenv.config();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json());
 
@@ -56,6 +56,19 @@ async function startServer() {
         }
       }
 
+      // The API rejects a conversation that opens on a model turn, so drop the
+      // greeting messages the UI renders before the operator has said anything.
+      while (contents.length > 0 && contents[0].role === 'model') {
+        contents.shift();
+      }
+
+      // Clients may or may not include the current message in `history`; strip it
+      // so the model never sees the same user turn twice.
+      const last = contents[contents.length - 1];
+      if (last && last.role === 'user' && last.parts[0]?.text === message) {
+        contents.pop();
+      }
+
       // Append current user message
       contents.push({
         role: 'user',
@@ -63,7 +76,7 @@ async function startServer() {
       });
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.6-flash',
+        model: process.env.GEMINI_MODEL || 'gemini-3.6-flash',
         contents,
         config: {
           systemInstruction:
@@ -80,7 +93,10 @@ async function startServer() {
         timestamp: new Date().toLocaleTimeString(),
       });
     } catch (error: any) {
-      console.log('[Michael Angelo Agent] Gemini API call completed with local engine fallback active.');
+      console.error(
+        '[Michael Angelo Agent] Gemini call failed, serving local engine fallback:',
+        error?.message || error
+      );
 
       const isQuotaError =
         error?.status === 429 ||

@@ -7,6 +7,7 @@ export class ReplayEngine {
   private speedMultiplier: number = 1;
   private timer: any = null;
   private onStepCallback?: (seq: number, event?: AtelierEvent) => void;
+  private onStopCallback?: () => void;
 
   public startReplay(
     missionId: string,
@@ -32,12 +33,31 @@ export class ReplayEngine {
     return manifest;
   }
 
-  public play(missionId: string) {
+  /**
+   * @param onStop invoked when playback halts on its own at the last frame, so
+   *               the UI can drop out of the "playing" state.
+   */
+  public play(missionId: string, onStop?: () => void) {
     if (this.isPlaying) return;
-    this.isPlaying = true;
 
     const events = globalEventStore.getEventsForMission(missionId);
-    const maxSeq = events.length > 0 ? events[events.length - 1].sequence : 1;
+    if (events.length === 0) return;
+
+    const firstSeq = events[0].sequence;
+    const maxSeq = events[events.length - 1].sequence;
+
+    // Replaying from the end restarts the run instead of stalling.
+    if (this.currentSeq >= maxSeq) {
+      this.currentSeq = firstSeq;
+    }
+
+    this.isPlaying = true;
+    this.onStopCallback = onStop;
+    this.startTicking(events, maxSeq);
+  }
+
+  private startTicking(events: AtelierEvent[], maxSeq: number) {
+    if (this.timer) clearInterval(this.timer);
 
     this.timer = setInterval(() => {
       if (this.currentSeq >= maxSeq) {
@@ -53,10 +73,16 @@ export class ReplayEngine {
   }
 
   public pause() {
+    const wasPlaying = this.isPlaying;
     this.isPlaying = false;
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
+    }
+    const onStop = this.onStopCallback;
+    this.onStopCallback = undefined;
+    if (wasPlaying && onStop) {
+      onStop();
     }
   }
 
@@ -70,8 +96,16 @@ export class ReplayEngine {
     }
   }
 
-  public setSpeed(multiplier: number) {
+  public setSpeed(multiplier: number, missionId?: string) {
     this.speedMultiplier = multiplier;
+
+    // Restart the tick so a speed change applies to playback already in flight.
+    if (this.isPlaying && missionId) {
+      const events = globalEventStore.getEventsForMission(missionId);
+      if (events.length > 0) {
+        this.startTicking(events, events[events.length - 1].sequence);
+      }
+    }
   }
 
   public reconstructStateSnapshot(missionId: string, upToSequence: number) {

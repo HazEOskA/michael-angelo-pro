@@ -36,6 +36,11 @@ import {
   Key,
 } from 'lucide-react';
 
+import vitruvianCyberImg from '../../assets/images/michael_vitruvian_cyber_1784993777789.jpg';
+import codeDaVinciImg from '../../assets/images/code_da_vinci_vitruvian_1784873592521.jpg';
+import painterModeImg from '../../assets/images/michael_painter_mode_1784873553665.jpg';
+import architectModeImg from '../../assets/images/michael_architect_mode_1784873568851.jpg';
+
 interface MissionItem {
   id: string;
   num: string;
@@ -128,7 +133,7 @@ export const MichaelAngeloOperatingSystemDashboard: React.FC = () => {
         <div className="flex items-center gap-4">
           <div className="relative w-14 h-14 rounded-full bg-gradient-to-b from-[#4a3a22] to-[#120f0a] p-1 border-2 border-[#8c6d3b] shadow-[0_0_20px_rgba(140,109,59,0.4)] flex items-center justify-center group cursor-pointer">
             <img
-              src="/src/assets/images/michael_vitruvian_cyber_1784993777789.jpg"
+              src={vitruvianCyberImg}
               alt="Michael Angelo Crest"
               className="w-full h-full rounded-full object-cover border border-[#b89552]"
             />
@@ -178,7 +183,7 @@ export const MichaelAngeloOperatingSystemDashboard: React.FC = () => {
         <div className="flex items-center gap-3 bg-[#100d0a] p-1.5 pr-4 rounded-xl border border-[#3d301c]">
           <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#8c6d3b]">
             <img
-              src="/src/assets/images/code_da_vinci_vitruvian_1784873592521.jpg"
+              src={codeDaVinciImg}
               alt="Leonardo Avatar"
               className="w-full h-full object-cover"
             />
@@ -242,7 +247,7 @@ export const MichaelAngeloOperatingSystemDashboard: React.FC = () => {
           <div className="relative rounded-xl overflow-hidden border-2 border-[#4a3922] bg-[#14100c] p-2 space-y-2">
             <div className="h-28 overflow-hidden rounded-lg border border-[#3d301c] relative">
               <img
-                src="/src/assets/images/michael_painter_mode_1784873553665.jpg"
+                src={painterModeImg}
                 alt="Artifex Intelligentia"
                 className="w-full h-full object-cover filter brightness-90 hover:scale-105 transition duration-500"
               />
@@ -365,7 +370,7 @@ export const MichaelAngeloOperatingSystemDashboard: React.FC = () => {
               <div className="relative flex flex-col items-center justify-center py-4 bg-gradient-to-b from-[#100d0a] to-[#1a140d] rounded-2xl border border-[#3d301c] shadow-inner">
                 <div className="w-28 h-28 rounded-full border-4 border-[#8c6d3b] p-1.5 shadow-[0_0_30px_rgba(140,109,59,0.3)] bg-[#17130e] relative mb-3">
                   <img
-                    src="/src/assets/images/michael_architect_mode_1784873568851.jpg"
+                    src={architectModeImg}
                     alt="MA Central Medallion"
                     className="w-full h-full rounded-full object-cover"
                   />

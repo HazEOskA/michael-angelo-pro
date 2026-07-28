@@ -38,7 +38,10 @@ import { SafetyGatesComplianceWidget } from './components/atelier/SafetyGatesCom
 import { MichaelAngeloOperatingSystemDashboard } from './components/atelier/MichaelAngeloOperatingSystemDashboard';
 import { Login, AuthUser } from './components/Login';
 
-import { ShieldCheck, Flame, Compass, Activity, Database, AlertTriangle, Sparkles, ExternalLink } from 'lucide-react';
+import vitruvianCyberImg from './assets/images/michael_vitruvian_cyber_1784993777789.jpg';
+import creationAiImg from './assets/images/michelangelo_creation_ai_1784993821148.jpg';
+
+import { Activity, AlertTriangle, Compass, ExternalLink, Sparkles } from 'lucide-react';
 
 export default function App() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -127,7 +130,9 @@ export default function App() {
 
     // 3. Append HARAKIRI event to ledger with SHA-256 chaining
     const newSeq = ledgerEvents.length + 1;
-    const lastHash = ledgerEvents[ledgerEvents.length - 1].currentHash;
+    const lastHash =
+      ledgerEvents[ledgerEvents.length - 1]?.currentHash ??
+      'GENESIS_0000000000000000000000000000000000000000000000000000000000000000';
     const harakiriHash = `harakiri_${Date.now()}_sha256_chained_proof_00000000`;
 
     const newLedgerEvent: LedgerEvent = {
@@ -153,7 +158,13 @@ export default function App() {
   };
 
   const handleCreateMission = (newMission: Partial<Mission>) => {
-    const id = `msn-00${missions.length + 1}`;
+    // Derive the next id from the highest existing number rather than the list
+    // length, so ids stay unique and stay zero-padded past msn-009.
+    const highest = missions.reduce((max, m) => {
+      const parsed = Number(m.id.replace('msn-', ''));
+      return Number.isFinite(parsed) && parsed > max ? parsed : max;
+    }, 0);
+    const id = `msn-${String(highest + 1).padStart(3, '0')}`;
     const fullMission: Mission = {
       id,
       title: newMission.title || 'Nowa Misja',
@@ -350,7 +361,7 @@ export default function App() {
 
                 <div className="relative rounded-xl overflow-hidden border border-amber-500/30 h-28 mt-2">
                   <img
-                    src="/src/assets/images/michael_vitruvian_cyber_1784993777789.jpg"
+                    src={vitruvianCyberImg}
                     alt="Atelier Live Vitruvian"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     referrerPolicy="no-referrer"
@@ -384,7 +395,7 @@ export default function App() {
 
                 <div className="relative rounded-xl overflow-hidden border border-purple-500/30 h-28 mt-2">
                   <img
-                    src="/src/assets/images/michelangelo_creation_ai_1784993821148.jpg"
+                    src={creationAiImg}
                     alt="Creation of AI Spark"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     referrerPolicy="no-referrer"

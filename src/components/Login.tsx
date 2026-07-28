@@ -14,6 +14,7 @@ import {
   Sliders,
   ShieldAlert,
 } from 'lucide-react';
+import { localAvatar } from '../utils/avatar';
 
 export interface AuthUser {
   name: string;
@@ -43,7 +44,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
           name: customName.trim() || 'osabarca',
           email: 'osabarca@gmail.com',
           provider: 'Google',
-          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+          avatarUrl: localAvatar(customName.trim() || 'osabarca'),
           trustScore: 99,
         };
       } else if (provider === 'GitHub') {
@@ -51,7 +52,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
           name: customName.trim() || 'osabarca-dev',
           email: 'osabarca-dev@github.com',
           provider: 'GitHub',
-          avatarUrl: 'https://avatars.githubusercontent.com/u/100001?v=4',
+          avatarUrl: localAvatar(customName.trim() || 'osabarca-dev'),
           trustScore: 98,
         };
       } else {
@@ -59,7 +60,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
           name: customName.trim() || 'Osabarca#1337',
           email: 'osabarca@discord.gg',
           provider: 'Discord',
-          avatarUrl: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80',
+          avatarUrl: localAvatar(customName.trim() || 'Osabarca#1337'),
           trustScore: 95,
         };
       }
@@ -76,7 +77,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         name: customName.trim() || 'Operator Gość',
         email: 'guest@atelier-live.local',
         provider: 'Guest',
-        avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+        avatarUrl: localAvatar(customName.trim() || 'Operator Gość'),
         trustScore: 80,
       });
       setLoadingProvider(null);

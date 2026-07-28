@@ -2,6 +2,9 @@ import { AtelierEvent, AtelierEventType } from './types';
 import { redactPayload } from './redaction';
 import { INITIAL_ATELIER_EVENTS } from './initialAtelierData';
 
+/** Upper bound on retained events; the store lives for the whole session. */
+const MAX_RETAINED_EVENTS = 2000;
+
 export class AtelierEventStore {
   private events: AtelierEvent[] = [...INITIAL_ATELIER_EVENTS];
   private sequenceCounter: number = INITIAL_ATELIER_EVENTS.length;
@@ -63,6 +66,9 @@ export class AtelierEventStore {
     };
 
     this.events.push(newEvent);
+    if (this.events.length > MAX_RETAINED_EVENTS) {
+      this.events = this.events.slice(-MAX_RETAINED_EVENTS);
+    }
     return newEvent;
   }
 
@@ -80,14 +86,20 @@ export class AtelierEventStore {
     return missionEvents[missionEvents.length - 1].sequence;
   }
 
+  /**
+   * The hash chain is global across missions, so verification has to walk every
+   * event in order. Filtering to one mission first would flag a legitimate chain
+   * as broken the moment two missions interleave.
+   */
   public verifyIntegrity(missionId: string): { valid: boolean; brokenAtSeq?: number } {
-    const missionEvents = this.getEventsForMission(missionId);
-    let expectedPrevHash = 'GENESIS_0000000000000000000000000000000000000000000000000000000000000000';
+    let expectedPrevHash: string | null = null;
 
-    for (let i = 0; i < missionEvents.length; i++) {
-      const evt = missionEvents[i];
-      if (i > 0 && evt.previous_event_hash !== expectedPrevHash) {
-        return { valid: false, brokenAtSeq: evt.sequence };
+    for (const evt of this.events) {
+      if (expectedPrevHash !== null && evt.previous_event_hash !== expectedPrevHash) {
+        // Only surface breaks that affect the mission being inspected.
+        if (evt.mission_id === missionId) {
+          return { valid: false, brokenAtSeq: evt.sequence };
+        }
       }
       expectedPrevHash = evt.event_hash;
     }

@@ -19,6 +19,10 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { localAvatar } from '../../utils/avatar';
+
+const MICHAEL_AVATAR = localAvatar('Michael Angelo');
+const OPERATOR_AVATAR = localAvatar('Operator');
 
 export interface ChatMessage {
   id: string;
@@ -35,7 +39,7 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     id: 'msg-welcome',
     sender: 'MICHAEL',
     senderTitle: 'Michael Angelo (Główny Agent AI)',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+    avatarUrl: MICHAEL_AVATAR,
     text: 'Witaj, Operatorze! Jestem Michael Angelo — Twój Główny Agent AI. Możemy porozmawiać na dowolny temat, omówić kod, zorganizować pamięć w Obsidian (memories.md) lub wygenerować plan działania. W czym mogę Ci dzisiaj pomóc?',
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     memorySynced: true,
@@ -69,7 +73,7 @@ export const AgentChatPanel: React.FC = () => {
       id: `user-${Date.now()}`,
       sender: 'USER',
       senderTitle: 'Operator (Ty)',
-      avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
+      avatarUrl: OPERATOR_AVATAR,
       text,
       timestamp: time,
     };
@@ -80,8 +84,9 @@ export const AgentChatPanel: React.FC = () => {
     setIsTyping(true);
 
     try {
-      // Build conversation history for server-side Gemini call
-      const history = updatedMessages.slice(-12).map((m) => ({
+      // Build conversation history for the server-side Gemini call. The current
+      // message is sent separately, so it must not be repeated here.
+      const history = messages.slice(-12).map((m) => ({
         role: m.sender === 'USER' ? 'user' : 'model',
         text: m.text,
       }));
@@ -114,7 +119,7 @@ export const AgentChatPanel: React.FC = () => {
         id: `michael-${Date.now()}`,
         sender: 'MICHAEL',
         senderTitle: 'Michael Angelo (Główny Agent AI)',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+        avatarUrl: MICHAEL_AVATAR,
         text: responseText,
         timestamp: data.timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         memorySynced: true,
@@ -129,7 +134,7 @@ export const AgentChatPanel: React.FC = () => {
         id: `michael-fallback-${Date.now()}`,
         sender: 'MICHAEL',
         senderTitle: 'Michael Angelo (Główny Agent AI)',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+        avatarUrl: MICHAEL_AVATAR,
         text: `Przeanalizowałem Twoją wiadomość: "${text}". Jestem gotowy do dalszych instrukcji. Wszystkie Twoje zapytania są rejestrowane i powiązane z pamięcią Obsidian.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         memorySynced: true,
@@ -219,7 +224,7 @@ export const AgentChatPanel: React.FC = () => {
               >
                 {/* Avatar */}
                 <img
-                  src={msg.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'}
+                  src={msg.avatarUrl || MICHAEL_AVATAR}
                   alt={msg.senderTitle}
                   className="w-9 h-9 rounded-xl border-2 border-[#5c4728] object-cover shrink-0 mt-1 shadow-md"
                   referrerPolicy="no-referrer"

@@ -60,6 +60,11 @@ import {
   Sliders,
   ShieldCheck,
 } from 'lucide-react';
+import { localAvatar } from '../../utils/avatar';
+
+/** Retention caps for the live simulation buffers. */
+const MAX_TERMINAL_CHUNKS = 500;
+const MAX_LIVE_EVENTS = 1000;
 
 interface AtelierLiveWorkspaceProps {
   missionId?: string;
@@ -104,7 +109,7 @@ export const AtelierLiveWorkspace: React.FC<AtelierLiveWorkspaceProps> = ({
     isAuthenticated: true,
     provider: 'GitHub',
     username: 'osabarca-dev',
-    avatarUrl: 'https://avatars.githubusercontent.com/u/100001?v=4',
+    avatarUrl: localAvatar('osabarca-dev'),
     trustScore: 98,
     difficultyMode: 'BEGINNER',
     unlockedToolsCount: 20,
@@ -125,7 +130,12 @@ export const AtelierLiveWorkspace: React.FC<AtelierLiveWorkspaceProps> = ({
     });
 
     const unsubscribeEvents = globalTelemetryGateway.subscribeEvents((evt) => {
-      setEvents((prev) => [...prev, evt]);
+      setEvents((prev) => {
+        // A reconnect replays events from a cursor, so guard against duplicates
+        // (they would collide as React keys) and cap the retained window.
+        if (prev.some((e) => e.event_id === evt.event_id)) return prev;
+        return [...prev, evt].slice(-MAX_LIVE_EVENTS);
+      });
     });
 
     return () => {
@@ -175,21 +185,24 @@ export const AtelierLiveWorkspace: React.FC<AtelierLiveWorkspaceProps> = ({
 
       globalTelemetryGateway.emitEvent(newEvt);
 
-      // Add to terminal chunks
-      setTerminalChunks((prev) => [
-        ...prev,
-        {
-          session_id: 'term-sess-01',
-          command_id: `cmd-${Date.now().toString().slice(-3)}`,
-          agent_id: 'agent-michael-root',
-          stream: 'stdout',
-          text: selectedLog,
-          sequence: newEvt.sequence,
-          timestamp: newEvt.timestamp,
-          truncated: false,
-          working_dir: './data',
-        },
-      ]);
+      // Add to terminal chunks, keeping only the tail so a long-running session
+      // does not grow the buffer without bound.
+      setTerminalChunks((prev) =>
+        [
+          ...prev,
+          {
+            session_id: 'term-sess-01',
+            command_id: `cmd-${Date.now().toString().slice(-3)}`,
+            agent_id: 'agent-michael-root',
+            stream: 'stdout' as const,
+            text: selectedLog,
+            sequence: newEvt.sequence,
+            timestamp: newEvt.timestamp,
+            truncated: false,
+            working_dir: './data',
+          },
+        ].slice(-MAX_TERMINAL_CHUNKS)
+      );
     }, 3000);
 
     return () => clearInterval(timer);

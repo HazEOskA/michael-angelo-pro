@@ -21,6 +21,7 @@ import {
   Wrench,
   HelpCircle,
 } from 'lucide-react';
+import { localAvatar } from '../../utils/avatar';
 
 export type DifficultyMode = 'BEGINNER' | 'CASUAL' | 'HARDCORE';
 
@@ -74,8 +75,8 @@ export const AuthDifficultyModal: React.FC<AuthDifficultyModalProps> = ({
             : '0x7F9...3A1e',
         avatarUrl:
           providerName === 'GitHub'
-            ? 'https://avatars.githubusercontent.com/u/100001?v=4'
-            : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+            ? localAvatar('osabarca-dev')
+            : localAvatar('Michael Angelo'),
         trustScore: 99,
       });
     }, 800);

@@ -5,7 +5,8 @@
  */
 
 import { Router, type Request, type Response } from 'express';
-import { Ledger } from './ledger';
+import type { LedgerLocation } from './ledger';
+import type { LedgerStore } from './ledgerStore';
 import type { SessionUser } from './auth';
 
 export interface LedgerRequest extends Request {
@@ -14,7 +15,7 @@ export interface LedgerRequest extends Request {
 
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 
-export function createLedgerRouter(ledger: Ledger): Router {
+export function createLedgerRouter(ledger: LedgerStore, location: LedgerLocation): Router {
   const router = Router();
 
   router.get('/events', (req: Request, res: Response) => {
@@ -30,6 +31,7 @@ export function createLedgerRouter(ledger: Ledger): Router {
       }),
       headHash: ledger.headHash(),
       total: ledger.count(),
+      storage: { durable: location.durable, kind: location.kind, reason: location.reason },
     });
   });
 
@@ -83,6 +85,7 @@ export function createLedgerRouter(ledger: Ledger): Router {
       kernelVersion: 'Michael Angelo Kernel v0.4',
       missionId: missionId ?? 'ALL',
       hashAlgorithm: 'sha256',
+      storage: { durable: location.durable, kind: location.kind },
       integrity: ledger.verify(),
       events: ledger.list({ missionId, limit: 1000 }),
     });

@@ -34,6 +34,7 @@ export interface AuthedRequest extends Request {
 }
 
 const COOKIE_NAME = 'ma_session';
+const OAUTH_STATE_COOKIE = 'ma_oauth_state';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12h
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 
@@ -56,7 +57,9 @@ function resolveSecret(): string {
 
 export class SessionManager {
   private secret = resolveSecret();
-  private pendingStates = new Map<string, number>();
+  public readonly secretConfigured = Boolean(
+    process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
+  );
 
   public sign(user: SessionUser): string {
     const body = base64url(JSON.stringify(user));
@@ -83,25 +86,33 @@ export class SessionManager {
     }
   }
 
-  /** One-time CSRF state for the OAuth round trip. */
+  /**
+   * CSRF state for the OAuth round trip, carried as a signed value rather than
+   * server-side memory: on a serverless platform the callback may be handled by
+   * a different instance than the one that started the flow, and an in-memory
+   * set would reject every legitimate login.
+   */
   public issueState(): string {
-    this.prunePendingStates();
-    const state = randomBytes(16).toString('hex');
-    this.pendingStates.set(state, Date.now());
-    return state;
+    const nonce = randomBytes(16).toString('hex');
+    const issuedAt = Date.now().toString(36);
+    const body = `${nonce}.${issuedAt}`;
+    const mac = createHmac('sha256', this.secret).update(body).digest('base64url');
+    return `${body}.${mac}`;
   }
 
-  public consumeState(state: string | undefined): boolean {
+  public verifyState(state: string | undefined): boolean {
     if (!state) return false;
-    this.prunePendingStates();
-    return this.pendingStates.delete(state);
-  }
+    const parts = state.split('.');
+    if (parts.length !== 3) return false;
 
-  private prunePendingStates() {
-    const cutoff = Date.now() - OAUTH_STATE_TTL_MS;
-    for (const [state, issued] of this.pendingStates) {
-      if (issued < cutoff) this.pendingStates.delete(state);
-    }
+    const [nonce, issuedAt, mac] = parts;
+    const expected = createHmac('sha256', this.secret).update(`${nonce}.${issuedAt}`).digest('base64url');
+    const given = Buffer.from(mac);
+    const want = Buffer.from(expected);
+    if (given.length !== want.length || !timingSafeEqual(given, want)) return false;
+
+    const issued = parseInt(issuedAt, 36);
+    return Number.isFinite(issued) && Date.now() - issued < OAUTH_STATE_TTL_MS;
   }
 }
 
@@ -121,6 +132,14 @@ function setSessionCookie(res: Response, token: string) {
   res.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_TTL_MS / 1000}${secure}`
+  );
+}
+
+function setOAuthStateCookie(res: Response, state: string) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `${OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}; HttpOnly; Path=/api/auth; SameSite=Lax; Max-Age=${OAUTH_STATE_TTL_MS / 1000}${secure}`
   );
 }
 
@@ -167,6 +186,9 @@ export function createAuthRouter(sessions: SessionManager): Router {
     res.json({
       github: githubOAuthConfigured(),
       guest: true,
+      // False means the signing key is regenerated per process, so sessions do
+      // not survive a restart and break outright across serverless instances.
+      stableSessionKey: sessions.secretConfigured,
       // Google and Discord were offered by the old mock UI without any backing
       // implementation; they are reported unavailable rather than faked.
       google: false,
@@ -211,6 +233,7 @@ export function createAuthRouter(sessions: SessionManager): Router {
     }
 
     const state = sessions.issueState();
+    setOAuthStateCookie(res, state);
     const redirectUri =
       process.env.GITHUB_REDIRECT_URI || `${req.protocol}://${req.get('host')}/api/auth/github/callback`;
 
@@ -228,7 +251,9 @@ export function createAuthRouter(sessions: SessionManager): Router {
       res.status(503).send('GitHub OAuth nie jest skonfigurowany.');
       return;
     }
-    if (!sessions.consumeState(typeof req.query.state === 'string' ? req.query.state : undefined)) {
+    const state = typeof req.query.state === 'string' ? req.query.state : undefined;
+    const cookieState = readCookie(req, OAUTH_STATE_COOKIE);
+    if (!sessions.verifyState(state) || !cookieState || cookieState !== state) {
       res.status(400).send('Nieprawidłowy lub wygasły parametr state (możliwa próba CSRF).');
       return;
     }

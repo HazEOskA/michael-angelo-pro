@@ -9,11 +9,111 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import type { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
+import { accessSync, constants, existsSync, mkdirSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export const GENESIS_HASH = '0'.repeat(64);
+
+/**
+ * `node:sqlite` is experimental and is not present in every runtime this app is
+ * deployed to. A static import would throw while the module graph is being
+ * loaded, taking down authentication and chat along with the ledger, so the
+ * constructor is resolved lazily and callers can fall back on failure.
+ *
+ * `createRequire` is given an explicit path rather than `import.meta.url` so the
+ * same source works whether it is bundled to CJS or run as ESM.
+ */
+type DatabaseSyncCtor = new (path: string) => DatabaseSync;
+let cachedCtor: DatabaseSyncCtor | null = null;
+
+export function loadDatabaseSync(): DatabaseSyncCtor {
+  if (!cachedCtor) {
+    const require = createRequire(path.join(process.cwd(), 'package.json'));
+    cachedCtor = (require('node:sqlite') as { DatabaseSync: DatabaseSyncCtor }).DatabaseSync;
+  }
+  return cachedCtor;
+}
+
+export interface LedgerLocation {
+  path: string;
+  /** Whether writes survive process restarts and reach every instance. */
+  durable: boolean;
+  kind: 'persistent-volume' | 'ephemeral-tmp' | 'memory';
+  reason?: string;
+}
+
+/**
+ * Probes whether the ledger can be written to `dir`, creating it if needed.
+ *
+ * Deliberately does not lead with a recursive `mkdirSync`: on a pseudo-filesystem
+ * such as /proc, mkdir can report ENOENT for a parent that exists, and Node's
+ * recursive implementation then retries forever — an operator-supplied
+ * MICHAEL_ANGELO_DATA_DIR would hang the server at startup instead of falling
+ * back. So the nearest existing ancestor is checked first, and creation is only
+ * attempted once that ancestor is known to be writable.
+ */
+function isWritableDir(dir: string): boolean {
+  try {
+    if (existsSync(dir)) {
+      accessSync(dir, constants.W_OK);
+      return true;
+    }
+
+    let ancestor = path.dirname(dir);
+    while (!existsSync(ancestor)) {
+      const next = path.dirname(ancestor);
+      if (next === ancestor) return false; // reached the filesystem root
+      ancestor = next;
+    }
+
+    accessSync(ancestor, constants.W_OK);
+    mkdirSync(dir, { recursive: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Picks where the ledger lives and, just as importantly, reports whether that
+ * location is actually durable.
+ *
+ * On a serverless platform the project root is read-only and only the temp
+ * directory accepts writes — and that directory belongs to a single instance
+ * and disappears with it. Rather than silently writing a chain nobody can read
+ * back, the store records that it is ephemeral so the API and the UI can say so.
+ */
+export function resolveLedgerLocation(): LedgerLocation {
+  const configured = process.env.MICHAEL_ANGELO_DATA_DIR || path.join(process.cwd(), 'data');
+
+  if (isWritableDir(configured)) {
+    return { path: path.join(configured, 'ledger.db'), durable: true, kind: 'persistent-volume' };
+  }
+
+  const tmpDir = path.join(os.tmpdir(), 'michael-angelo');
+  if (isWritableDir(tmpDir)) {
+    return {
+      path: path.join(tmpDir, 'ledger.db'),
+      durable: false,
+      kind: 'ephemeral-tmp',
+      reason:
+        `Katalog danych (${configured}) jest tylko do odczytu, więc rejestr działa w ` +
+        'katalogu tymczasowym instancji. Łańcuch nie przetrwa restartu ani nie jest ' +
+        'współdzielony między instancjami. Aby uzyskać trwałość, uruchom obraz kontenera ' +
+        'z wolumenem lub ustaw MICHAEL_ANGELO_DATA_DIR na zapisywalny dysk.',
+    };
+  }
+
+  return {
+    path: ':memory:',
+    durable: false,
+    kind: 'memory',
+    reason: 'Brak zapisywalnego katalogu — rejestr działa wyłącznie w pamięci procesu.',
+  };
+}
 
 export interface LedgerEventInput {
   missionId: string;
@@ -110,13 +210,20 @@ export class Ledger {
 
   constructor(dbPath: string) {
     if (dbPath !== ':memory:') {
-      mkdirSync(path.dirname(dbPath), { recursive: true });
+      const dir = path.dirname(dbPath);
+      if (!isWritableDir(dir)) {
+        throw new Error(`Ledger directory is not writable: ${dir}`);
+      }
     }
-    this.db = new DatabaseSync(dbPath);
+    const DatabaseSyncImpl = loadDatabaseSync();
+    this.db = new DatabaseSyncImpl(dbPath);
 
     // WAL keeps readers non-blocking while the daemon appends; NORMAL sync is
-    // the documented durability/throughput trade-off for a WAL database.
-    this.db.exec('PRAGMA journal_mode = WAL');
+    // the documented durability/throughput trade-off for a WAL database. An
+    // in-memory database has no journal file, so the pragma is skipped there.
+    if (dbPath !== ':memory:') {
+      this.db.exec('PRAGMA journal_mode = WAL');
+    }
     this.db.exec('PRAGMA synchronous = NORMAL');
     this.db.exec('PRAGMA foreign_keys = ON');
     this.db.exec(`

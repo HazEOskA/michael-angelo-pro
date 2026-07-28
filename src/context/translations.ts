@@ -130,6 +130,9 @@ export const pl = {
   'chat.unreachable':
     'Nie udało się połączyć z serwerem agenta. Sprawdź, czy backend działa, i spróbuj ponownie.',
 
+  "login.unstableKey": "Uwaga: serwer nie ma ustawionego SESSION_SECRET i podpisuje sesje kluczem tymczasowym. Logowanie może się rwać przy każdym restarcie lub przy wielu instancjach.",
+  "ledger.ephemeral": "Rejestr działa w trybie ulotnym",
+
   // Leaderboard / arena (kept from the original catalogue)
   'leaderboard.title': 'Ogólnoświatowa Liga Operatorów & Scoring Agentyczny',
   'leaderboard.subtitle': 'Czołówka graczy rywalizuje o darmowy subskrypcyjny miesiąc Atelier PRO!',
@@ -258,6 +261,9 @@ export const en: Catalogue = {
     'Welcome, Operator. I am Michael Angelo, your primary AI agent. We can discuss anything, review code, organise the Obsidian memory (memories.md) or draft a plan of action. How can I help today?',
   'chat.unreachable': 'Could not reach the agent server. Check that the backend is running and try again.',
 
+  "login.unstableKey": "Warning: the server has no SESSION_SECRET and signs sessions with a throwaway key. Sign-in may break on every restart, or across instances.",
+  "ledger.ephemeral": "The ledger is running in ephemeral mode",
+
   'leaderboard.title': 'Global Operator League & Agent Scoring System',
   'leaderboard.subtitle': 'Top operators compete for a FREE month of Atelier PRO subscription!',
   'leaderboard.countdown': 'July 2026 Season Ends in:',
@@ -383,6 +389,9 @@ export const de: Catalogue = {
   'chat.unreachable':
     'Der Agentenserver ist nicht erreichbar. Prüfe, ob das Backend läuft, und versuche es erneut.',
 
+  "login.unstableKey": "Achtung: Der Server hat kein SESSION_SECRET und signiert Sitzungen mit einem Wegwerfschlüssel. Die Anmeldung kann bei jedem Neustart oder über Instanzen hinweg abbrechen.",
+  "ledger.ephemeral": "Das Ledger läuft im flüchtigen Modus",
+
   'leaderboard.title': 'Globale Operatoren-Liga & Agenten-Scoring',
   'leaderboard.subtitle': 'Top-Spieler kämpfen um einen KOSTENLOSEN Monat Atelier PRO!',
   'leaderboard.countdown': 'Saisonende Juli 2026 in:',
@@ -506,6 +515,9 @@ export const tr: Catalogue = {
   'chat.welcome':
     'Hoş geldiniz Operatör. Ben Michael Angelo, ana yapay zekâ ajanınız. Her konuda konuşabilir, kodu inceleyebilir, Obsidian belleğini (memories.md) düzenleyebilir ya da bir eylem planı hazırlayabiliriz. Bugün nasıl yardımcı olabilirim?',
   'chat.unreachable': 'Ajan sunucusuna ulaşılamadı. Arka ucun çalıştığını kontrol edip tekrar deneyin.',
+
+  "login.unstableKey": "Uyarı: Sunucuda SESSION_SECRET tanımlı değil ve oturumlar tek kullanımlık bir anahtarla imzalanıyor. Her yeniden başlatmada veya birden fazla örnekte giriş bozulabilir.",
+  "ledger.ephemeral": "Defter geçici modda çalışıyor",
 
   'leaderboard.title': 'Küresel Operatör Ligi ve Ajan Puanlama Sistemi',
   'leaderboard.subtitle': 'En iyi oyuncular 1 Aylık ÜCRETSİZ Atelier PRO aboneliği için yarışıyor!',
@@ -632,6 +644,9 @@ export const fr: Catalogue = {
   'chat.unreachable':
     'Impossible de joindre le serveur de l’agent. Vérifiez que le backend tourne et réessayez.',
 
+  "login.unstableKey": "Attention : le serveur n’a pas de SESSION_SECRET et signe les sessions avec une clé jetable. La connexion peut échouer à chaque redémarrage ou entre instances.",
+  "ledger.ephemeral": "Le registre fonctionne en mode éphémère",
+
   'leaderboard.title': 'Ligue Mondiale des Opérateurs & Score des Agents',
   'leaderboard.subtitle': 'Les meilleurs joueurs s’affrontent pour un mois GRATUIT d’Atelier PRO !',
   'leaderboard.countdown': 'Fin de saison Juillet 2026 dans :',
@@ -756,6 +771,9 @@ export const nl: Catalogue = {
     'Welkom, Operator. Ik ben Michael Angelo, je primaire AI-agent. We kunnen over alles praten, code doornemen, het Obsidian-geheugen (memories.md) ordenen of een actieplan opstellen. Waarmee kan ik vandaag helpen?',
   'chat.unreachable':
     'Kon de agentserver niet bereiken. Controleer of de backend draait en probeer het opnieuw.',
+
+  "login.unstableKey": "Let op: de server heeft geen SESSION_SECRET en ondertekent sessies met een wegwerpsleutel. Inloggen kan bij elke herstart of over instanties heen stukgaan.",
+  "ledger.ephemeral": "Het grootboek draait in vluchtige modus",
 
   'leaderboard.title': 'Wereldwijde Operators Liga & Agent Scoring',
   'leaderboard.subtitle': 'Topspelers strijden om een GRATIS maand Atelier PRO!',

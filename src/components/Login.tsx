@@ -23,7 +23,15 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
     api
       .authProviders()
       .then(setProviders)
-      .catch(() => setProviders({ github: false, guest: true, google: false, discord: false }));
+      .catch(() =>
+        setProviders({
+          github: false,
+          guest: true,
+          google: false,
+          discord: false,
+          stableSessionKey: true,
+        })
+      );
   }, []);
 
   const handleGitHubLogin = () => {
@@ -74,6 +82,14 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         {error && (
           <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-[11px]">
             {error}
+          </div>
+        )}
+
+        {/* A per-process signing key means the operator would be logged out
+            again as soon as another instance handles a request. */}
+        {providers && !providers.stableSessionKey && (
+          <div className="p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-[11px]">
+            {t('login.unstableKey')}
           </div>
         )}
 

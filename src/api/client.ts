@@ -37,6 +37,14 @@ export interface AuthProviders {
   guest: boolean;
   google: boolean;
   discord: boolean;
+  /** False when the server signs sessions with a per-process throwaway key. */
+  stableSessionKey: boolean;
+}
+
+export interface StorageInfo {
+  durable: boolean;
+  kind: 'persistent-volume' | 'ephemeral-tmp' | 'memory';
+  reason?: string;
 }
 
 export class ApiError extends Error {
@@ -91,9 +99,12 @@ export const api = {
     if (params.after !== undefined) query.set('after', String(params.after));
     if (params.limit !== undefined) query.set('limit', String(params.limit));
     const suffix = query.toString() ? `?${query}` : '';
-    return request<{ events: ApiLedgerEvent[]; headHash: string; total: number }>(
-      `/api/ledger/events${suffix}`
-    );
+    return request<{
+      events: ApiLedgerEvent[];
+      headHash: string;
+      total: number;
+      storage: StorageInfo;
+    }>(`/api/ledger/events${suffix}`);
   },
 
   appendLedgerEvent: (input: { missionId: string; eventType: string; payload: Record<string, unknown> }) =>

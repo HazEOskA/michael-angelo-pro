@@ -31,11 +31,34 @@ make docker-build && make docker-up      # http://127.0.0.1:3000
 The ledger lives on the `ledger-data` volume, so the hash chain survives
 container replacement.
 
+### Vercel
+
+Vercel builds the SPA and serves `dist/` statically — it does not run
+`server.ts`. Without the configuration in this repository every `/api/*` request
+returns 404 and sign-in fails. Two files make it work:
+
+- `api/[...path].ts` — a catch-all serverless function that hands the whole
+  `/api` namespace to the same Express app the standalone server uses.
+- `vercel.json` — build command, output directory, and an SPA fallback rewrite
+  that deliberately excludes `/api/`.
+
+**Set `SESSION_SECRET` in the Vercel project's environment variables.** Without
+it each instance signs sessions with its own throwaway key, so a login handled by
+one instance is rejected by the next; the login screen warns when the server
+reports an unstable key.
+
+The ledger is *not* durable on Vercel. The project filesystem is read-only and
+only the instance's temp directory accepts writes, so the chain is per-instance
+and disappears with it. The ledger panel says so rather than presenting the
+chain as evidence. For a durable ledger, run the container image with the
+`ledger-data` volume (or any host with a writable disk) and point
+`MICHAEL_ANGELO_DATA_DIR` at it.
+
 ## Configuration
 
 | Variable | Required | Effect |
 | --- | --- | --- |
-| `SESSION_SECRET` | in production | HMAC key for session cookies. Without it an ephemeral key is generated and sessions die on restart. |
+| `SESSION_SECRET` | in production | HMAC key for session cookies. Without it an ephemeral key is generated per process: sessions die on restart and break outright across serverless instances. |
 | `GEMINI_API_KEY` | no | Enables the Gemini-backed agent chat. Without it the server answers from a local engine and labels the reply as such. |
 | `GEMINI_MODEL` | no | Defaults to `gemini-3.6-flash`. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | no | Enables GitHub sign-in. When absent the GitHub button is shown as unavailable. |
@@ -50,7 +73,10 @@ larger visual simulation. The distinction matters when reading the screens:
 
 **Backed by real code**
 
-- **Ledger** — SQLite in WAL mode. Each event's SHA-256 digest is computed by
+- **Ledger** — SQLite in WAL mode when a writable data directory exists.
+  `/api/health` and the ledger panel report whether the location is durable, and
+  the store falls back to a temp directory (and then to memory) rather than
+  failing, so a read-only host degrades visibly instead of silently. Each event's SHA-256 digest is computed by
   `node:crypto` over a canonical serialisation of the event plus its
   predecessor's hash. `Refresh & verify` re-walks the entire chain and
   recomputes every digest, so a row edited directly in the database is reported
@@ -76,7 +102,10 @@ surface; they do not observe anything.
 ## Layout
 
 ```
-server.ts              entry point: wires routers, Vite middleware, static dist
+server.ts              standalone entry: Vite middleware / static dist + listen
+api/[...path].ts       Vercel serverless entry for the same Express app
+vercel.json            Vercel build, SPA fallback, API routing
+src/server/app.ts      shared Express factory used by both entry points
 src/server/            ledger (SQLite WAL + SHA-256), auth (sessions, OAuth), chat
 src/api/client.ts      typed browser client for the API
 src/components/        dashboard UI

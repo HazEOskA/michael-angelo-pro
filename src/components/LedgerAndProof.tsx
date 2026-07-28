@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { api, ApiLedgerEvent, IntegrityReport } from '../api/client';
+import { api, ApiLedgerEvent, IntegrityReport, StorageInfo } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { Database, Download, Lock, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 
@@ -13,6 +13,7 @@ export const LedgerAndProof: React.FC = () => {
   const [events, setEvents] = useState<ApiLedgerEvent[]>([]);
   const [headHash, setHeadHash] = useState<string>('');
   const [integrity, setIntegrity] = useState<IntegrityReport | null>(null);
+  const [storage, setStorage] = useState<StorageInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,6 +27,7 @@ export const LedgerAndProof: React.FC = () => {
       ]);
       setEvents(listing.events);
       setHeadHash(listing.headHash);
+      setStorage(listing.storage);
       setIntegrity(report);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('ledger.loadFailed'));
@@ -92,6 +94,20 @@ export const LedgerAndProof: React.FC = () => {
         {error && (
           <div className="mt-4 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 font-mono text-xs">
             {error}
+          </div>
+        )}
+
+        {/* An append-only chain that cannot outlive the process is worth saying
+            out loud rather than presenting as durable evidence. */}
+        {storage && !storage.durable && (
+          <div className="mt-4 p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 font-mono text-xs flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400" />
+            <div>
+              <p className="font-bold">
+                {t('ledger.ephemeral')} ({storage.kind})
+              </p>
+              {storage.reason && <p className="opacity-80 mt-0.5">{storage.reason}</p>}
+            </div>
           </div>
         )}
 

@@ -1,0 +1,32 @@
+services:
+  core-api:
+    image: michael-angelo-core:v0.4
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - MICHAEL_ANGELO_ENV=production
+      - MICHAEL_ANGELO_DATA_DIR=/data
+    volumes:
+      - ./data:/data
+
+  atelier-gateway:
+    image: michael-angelo-atelier:v0.4
+    ports:
+      - "127.0.0.1:8001:8001"
+    environment:
+      - MICHAEL_ANGELO_ENV=production
+      - MICHAEL_ANGELO_DATA_DIR=/data
+    volumes:
+      - ./data:/data
+    depends_on:
+      - core-api
+
+  control-dashboard:
+    image: michael-angelo-dashboard:v0.4
+    ports:
+      - "127.0.0.1:5173:5173"
+
+  atelier-live:
+    image: michael-angelo-atelier-live:v0.4
+    ports:
+      - "127.0.0.1:5174:5174"

@@ -1,0 +1,6 @@
+{
+  "name": "Michael Angelo Kernel",
+  "description": "Durable Mission Runtime v0.3 & Atelier Live v0.4 Observability Engine with real-time agent tree, live task graph, terminal & browser streaming, file diffs, takeover protocol, replay engine, and redaction boundary.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

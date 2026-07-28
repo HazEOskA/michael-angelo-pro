@@ -1,88 +1,51 @@
-import React, { useState } from 'react';
-import {
-  ShieldCheck,
-  Github,
-  Globe,
-  Key,
-  Sparkles,
-  Lock,
-  ArrowRight,
-  Cpu,
-  CheckCircle2,
-  Terminal,
-  Zap,
-  Sliders,
-  ShieldAlert,
-} from 'lucide-react';
-import { localAvatar } from '../utils/avatar';
-
-export interface AuthUser {
-  name: string;
-  email: string;
-  provider: 'Google' | 'GitHub' | 'Discord' | 'Guest';
-  avatarUrl: string;
-  trustScore: number;
-}
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, Github, Key, ShieldCheck, Sparkles, Globe } from 'lucide-react';
+import { api, ApiError, AuthProviders, SessionUser } from '../api/client';
 
 interface LoginProps {
-  onLoginSuccess: (user: AuthUser) => void;
+  onLoginSuccess: (user: SessionUser) => void;
 }
 
+/**
+ * Operator gate. Every path here ends in a real server-issued session cookie —
+ * there is no client-side "pretend we logged in" branch. Providers the server
+ * cannot actually perform are rendered as unavailable rather than simulated.
+ */
 export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
-  const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
   const [customName, setCustomName] = useState('');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<'BEGINNER' | 'CASUAL' | 'HARDCORE'>('BEGINNER');
+  const [providers, setProviders] = useState<AuthProviders | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleOAuthLogin = (provider: 'Google' | 'GitHub' | 'Discord') => {
-    setLoadingProvider(provider);
+  useEffect(() => {
+    api
+      .authProviders()
+      .then(setProviders)
+      .catch(() => setProviders({ github: false, guest: true, google: false, discord: false }));
+  }, []);
 
-    // Simulate OAuth authentication handshake
-    setTimeout(() => {
-      let user: AuthUser;
-      if (provider === 'Google') {
-        user = {
-          name: customName.trim() || 'osabarca',
-          email: 'osabarca@gmail.com',
-          provider: 'Google',
-          avatarUrl: localAvatar(customName.trim() || 'osabarca'),
-          trustScore: 99,
-        };
-      } else if (provider === 'GitHub') {
-        user = {
-          name: customName.trim() || 'osabarca-dev',
-          email: 'osabarca-dev@github.com',
-          provider: 'GitHub',
-          avatarUrl: localAvatar(customName.trim() || 'osabarca-dev'),
-          trustScore: 98,
-        };
-      } else {
-        user = {
-          name: customName.trim() || 'Osabarca#1337',
-          email: 'osabarca@discord.gg',
-          provider: 'Discord',
-          avatarUrl: localAvatar(customName.trim() || 'Osabarca#1337'),
-          trustScore: 95,
-        };
-      }
+  const handleGitHubLogin = () => {
+    setPending('GitHub');
+    // Full-page redirect into the OAuth authorization-code flow.
+    window.location.href = '/api/auth/github/start';
+  };
 
-      setLoadingProvider(null);
+  const handleGuestLogin = async () => {
+    setPending('Guest');
+    setError(null);
+    try {
+      const { user } = await api.loginAsGuest(customName.trim());
       onLoginSuccess(user);
-    }, 900);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Serwer sesji jest nieosiągalny. Spróbuj ponownie.'
+      );
+    } finally {
+      setPending(null);
+    }
   };
 
-  const handleGuestLogin = () => {
-    setLoadingProvider('Guest');
-    setTimeout(() => {
-      onLoginSuccess({
-        name: customName.trim() || 'Operator Gość',
-        email: 'guest@atelier-live.local',
-        provider: 'Guest',
-        avatarUrl: localAvatar(customName.trim() || 'Operator Gość'),
-        trustScore: 80,
-      });
-      setLoadingProvider(null);
-    }, 500);
-  };
+  const githubReady = providers?.github ?? false;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-mono flex items-center justify-center p-4 relative overflow-hidden">
@@ -102,16 +65,24 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             Michael Angelo Kernel
           </h1>
           <p className="text-slate-400 text-xs">
-            Wymagana weryfikacja tożsamości operatora przed uzyskaniem dostępu do pulpitu nawigacyjnego i wykonania misji.
+            Wymagana weryfikacja tożsamości operatora przed uzyskaniem dostępu do pulpitu nawigacyjnego i
+            wykonania misji.
           </p>
         </div>
 
-        {/* Custom Nickname / Identity handle (Optional) */}
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-[11px]">
+            {error}
+          </div>
+        )}
+
+        {/* Optional operator handle, used for the guest session name */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold text-slate-300 block">
+          <label className="text-[11px] font-bold text-slate-300 block" htmlFor="operator-handle">
             Pseudonim / Identyfikator Operatora (Opcjonalnie):
           </label>
           <input
+            id="operator-handle"
             type="text"
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
@@ -120,39 +91,21 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
           />
         </div>
 
-        {/* OAuth Buttons Section */}
         <div className="space-y-3">
           <span className="text-[11px] font-bold text-slate-400 block border-b border-slate-800 pb-1">
             Zaloguj się przez Dostawcę Tożsamości OAuth:
           </span>
 
-          {/* Google */}
+          {/* GitHub — the only provider with a real server-side implementation */}
           <button
-            onClick={() => handleOAuthLogin('Google')}
-            disabled={loadingProvider !== null}
-            className="w-full py-2.5 px-4 bg-slate-950 hover:bg-slate-800 text-slate-100 rounded-xl border border-slate-800 hover:border-sky-500/50 cursor-pointer flex items-center justify-between transition group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
-                <Globe className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <span className="text-xs font-bold block text-slate-200">Kontynuuj przez Google</span>
-                <span className="text-[10px] text-slate-400">google.com / OpenID Connect</span>
-              </div>
-            </div>
-            {loadingProvider === 'Google' ? (
-              <span className="text-[10px] text-amber-400 animate-pulse font-bold">Łączenie...</span>
-            ) : (
-              <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 transition" />
-            )}
-          </button>
-
-          {/* GitHub */}
-          <button
-            onClick={() => handleOAuthLogin('GitHub')}
-            disabled={loadingProvider !== null}
-            className="w-full py-2.5 px-4 bg-slate-950 hover:bg-slate-800 text-slate-100 rounded-xl border border-slate-800 hover:border-amber-500/50 cursor-pointer flex items-center justify-between transition group"
+            onClick={handleGitHubLogin}
+            disabled={!githubReady || pending !== null}
+            title={
+              githubReady
+                ? 'Logowanie przez GitHub OAuth'
+                : 'Wymaga skonfigurowania GITHUB_CLIENT_ID i GITHUB_CLIENT_SECRET na serwerze'
+            }
+            className="w-full py-2.5 px-4 bg-slate-950 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-slate-950 disabled:cursor-not-allowed text-slate-100 rounded-xl border border-slate-800 hover:border-amber-500/50 cursor-pointer flex items-center justify-between transition group"
           >
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -160,47 +113,49 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
               </div>
               <div className="text-left">
                 <span className="text-xs font-bold block text-slate-200">Kontynuuj przez GitHub</span>
-                <span className="text-[10px] text-slate-400">github.com / OAuth 2.0</span>
+                <span className="text-[10px] text-slate-400">
+                  {githubReady ? 'github.com / OAuth 2.0' : 'Niedostępne — brak konfiguracji OAuth'}
+                </span>
               </div>
             </div>
-            {loadingProvider === 'GitHub' ? (
-              <span className="text-[10px] text-amber-400 animate-pulse font-bold">Łączenie...</span>
+            {pending === 'GitHub' ? (
+              <span className="text-[10px] text-amber-400 animate-pulse font-bold">Przekierowanie...</span>
             ) : (
               <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 transition" />
             )}
           </button>
 
-          {/* Discord */}
-          <button
-            onClick={() => handleOAuthLogin('Discord')}
-            disabled={loadingProvider !== null}
-            className="w-full py-2.5 px-4 bg-slate-950 hover:bg-slate-800 text-slate-100 rounded-xl border border-slate-800 hover:border-purple-500/50 cursor-pointer flex items-center justify-between transition group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
-                <Key className="w-4 h-4" />
+          {/* Providers without a backing implementation are shown as unavailable
+              rather than faked with a timer, as the previous version did. */}
+          {(['Google', 'Discord'] as const).map((name) => (
+            <div
+              key={name}
+              className="w-full py-2.5 px-4 bg-slate-950/60 text-slate-500 rounded-xl border border-slate-800/60 flex items-center justify-between opacity-60"
+              title="Ten dostawca nie jest zaimplementowany po stronie serwera."
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-slate-800/40 border border-slate-700/40 flex items-center justify-center">
+                  {name === 'Google' ? <Globe className="w-4 h-4" /> : <Key className="w-4 h-4" />}
+                </div>
+                <div className="text-left">
+                  <span className="text-xs font-bold block">Kontynuuj przez {name}</span>
+                  <span className="text-[10px]">Niezaimplementowane</span>
+                </div>
               </div>
-              <div className="text-left">
-                <span className="text-xs font-bold block text-slate-200">Kontynuuj przez Discord</span>
-                <span className="text-[10px] text-slate-400">discord.com / User Identity</span>
-              </div>
+              <span className="text-[10px] font-bold uppercase">Wkrótce</span>
             </div>
-            {loadingProvider === 'Discord' ? (
-              <span className="text-[10px] text-amber-400 animate-pulse font-bold">Łączenie...</span>
-            ) : (
-              <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-purple-400 transition" />
-            )}
-          </button>
+          ))}
         </div>
 
-        {/* Guest Mode Fallback */}
-        <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+        {/* Guest session — a real, unprivileged server session */}
+        <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-3">
           <span className="text-[10px] text-slate-400">Brak konta?</span>
           <button
-            onClick={handleGuestLogin}
-            className="text-[11px] text-amber-400 hover:text-amber-300 font-bold underline cursor-pointer transition"
+            onClick={() => void handleGuestLogin()}
+            disabled={pending !== null}
+            className="text-[11px] text-amber-400 hover:text-amber-300 disabled:opacity-50 font-bold underline cursor-pointer transition"
           >
-            Wejdź jako Gość (Tryb Lokalny) &rarr;
+            {pending === 'Guest' ? 'Tworzenie sesji...' : 'Wejdź jako Gość (Tryb Lokalny) →'}
           </button>
         </div>
 
@@ -208,12 +163,13 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800 text-[10px] text-slate-400 space-y-1">
           <div className="flex items-center justify-between text-slate-300 font-bold">
             <span className="flex items-center gap-1 text-emerald-400">
-              <ShieldCheck className="w-3.5 h-3.5" /> Szyfrowanie Ed25519 Active
+              <ShieldCheck className="w-3.5 h-3.5" /> Sesja podpisana HMAC-SHA256
             </span>
-            <span>Brama ZK-Pinocchio</span>
+            <span>Cookie httpOnly</span>
           </div>
           <p className="text-[9px] text-slate-500 leading-tight">
-            Autoryzacja generuje sesyjny dowód tożsamości chroniący zapisy w kserograficznym ledgerze WAL.
+            Sesja jest wystawiana i weryfikowana po stronie serwera; token nie jest dostępny dla JavaScriptu
+            w przeglądarce.
           </p>
         </div>
       </div>

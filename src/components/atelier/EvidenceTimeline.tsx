@@ -1,6 +1,6 @@
 import React from 'react';
 import { AtelierEvent } from '../../atelier/types';
-import { ShieldCheck, GitCommit, FileCheck, Lock, Link } from 'lucide-react';
+import { ShieldCheck, Link } from 'lucide-react';
 
 interface EvidenceTimelineProps {
   events: AtelierEvent[];

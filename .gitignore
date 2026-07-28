@@ -10,3 +10,9 @@ coverage/
 .vercel/
 .env
 .env.*
+
+# Runtime ledger database (SQLite WAL)
+data/
+*.db
+*.db-wal
+*.db-shm

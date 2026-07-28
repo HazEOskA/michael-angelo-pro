@@ -1,26 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { motion, useMotionValue, useTransform, animate, AnimatePresence } from 'motion/react';
+import { motion, useMotionValue, animate } from 'motion/react';
 import {
   ShieldCheck,
-  ShieldAlert,
-  ShieldX,
   Scan,
-  RefreshCw,
   CheckCircle2,
-  AlertTriangle,
   FileCheck,
   Zap,
-  Lock,
-  Cpu,
-  Database,
-  Search,
-  ChevronRight,
-  Sparkles,
-  Activity,
   Award,
-  Plus,
 } from 'lucide-react';
-import { SafetyGate } from '../../types';
 
 interface EvidenceArtifact {
   id: string;

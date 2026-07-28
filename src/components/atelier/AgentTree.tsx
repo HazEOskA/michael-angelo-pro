@@ -1,6 +1,6 @@
 import React from 'react';
 import { AgentNode } from '../../atelier/types';
-import { Bot, Cpu, Terminal, ShieldCheck, CornerDownRight, Zap, AlertTriangle } from 'lucide-react';
+import { Bot, Cpu, Terminal, ShieldCheck, CornerDownRight, Zap } from 'lucide-react';
 
 interface AgentTreeProps {
   agents: AgentNode[];

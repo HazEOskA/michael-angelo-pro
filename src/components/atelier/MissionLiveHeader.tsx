@@ -2,7 +2,6 @@ import React from 'react';
 import { TelemetryHealth, ConnectionStatus } from '../../atelier/types';
 import {
   Activity,
-  Wifi,
   WifiOff,
   AlertOctagon,
   RefreshCw,

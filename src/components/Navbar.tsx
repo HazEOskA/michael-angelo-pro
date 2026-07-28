@@ -1,7 +1,7 @@
 import React from 'react';
-import { Compass, Users, Layers, Cpu, Database, Activity, FileCode2, Flame, Sparkles, LogOut, UserCheck, Trophy, Globe, BookOpen, MessageSquare } from 'lucide-react';
+import { Compass, Users, Layers, Cpu, Database, Activity, FileCode2, Flame, Sparkles, LogOut, Trophy, Globe, BookOpen, MessageSquare } from 'lucide-react';
 import { MichaelMood } from '../types';
-import { AuthUser } from './Login';
+import { SessionUser } from '../api/client';
 import { useLanguage, LanguageCode } from '../context/LanguageContext';
 
 interface NavbarProps {
@@ -9,7 +9,7 @@ interface NavbarProps {
   onSelectTab: (tab: string) => void;
   michaelMood: MichaelMood;
   onTriggerHarakiri: () => void;
-  authUser?: AuthUser | null;
+  authUser?: SessionUser | null;
   onLogout?: () => void;
 }
 

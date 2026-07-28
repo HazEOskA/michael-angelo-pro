@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { TakeoverState } from '../../atelier/types';
 import { globalTakeoverManager } from '../../atelier/takeover';
-import { MousePointer, ShieldAlert, CheckCircle2, Terminal, ArrowRight, Save, Lock } from 'lucide-react';
+import { MousePointer, ShieldAlert, CheckCircle2, Terminal } from 'lucide-react';
 
 interface TakeoverPanelProps {
   onNotify: (msg: string) => void;
@@ -10,7 +10,6 @@ interface TakeoverPanelProps {
 export const TakeoverPanel: React.FC<TakeoverPanelProps> = ({ onNotify }) => {
   const [takeoverState, setTakeoverState] = useState<TakeoverState>(globalTakeoverManager.getState());
   const [commandInput, setCommandInput] = useState('');
-  const [notesInput, setNotesInput] = useState('');
 
   const handleStartTakeover = async () => {
     onNotify('Inicjalizacja protokołu przejęcia kontroli (Takeover Protocol)...');

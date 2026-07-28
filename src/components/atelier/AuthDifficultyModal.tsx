@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import {
   ShieldCheck,
-  Zap,
-  Flame,
-  Award,
   Globe,
   Lock,
   Unlock,
@@ -12,14 +9,10 @@ import {
   Github,
   Key,
   UserCheck,
-  Compass,
   Sliders,
   Crown,
-  ChevronRight,
   LogOut,
-  Layers,
   Wrench,
-  HelpCircle,
 } from 'lucide-react';
 import { localAvatar } from '../../utils/avatar';
 

@@ -1,32 +1,37 @@
+# Michael Angelo Pro — runtime composition.
+#
+# This file previously referenced four prebuilt images (core-api,
+# atelier-gateway, control-dashboard, atelier-live) for which the repository
+# contains no Dockerfile and no source, so `docker compose up` could never
+# succeed. It now describes what actually exists: one Express service that
+# serves both the API and the built dashboard, backed by a SQLite WAL volume.
+
 services:
-  core-api:
-    image: michael-angelo-core:v0.4
+  michael-angelo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: michael-angelo-pro:v0.4
     ports:
-      - "127.0.0.1:8000:8000"
+      # Bound to loopback: the kernel is an operator tool, not a public service.
+      - "127.0.0.1:3000:3000"
     environment:
-      - MICHAEL_ANGELO_ENV=production
-      - MICHAEL_ANGELO_DATA_DIR=/data
+      NODE_ENV: production
+      PORT: "3000"
+      MICHAEL_ANGELO_DATA_DIR: /data
+      # Required in production; without it sessions are signed with an ephemeral
+      # key and are invalidated on every restart.
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env before starting}
+      # Optional. Chat falls back to the local engine when unset.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+      # Optional. GitHub sign-in is offered only when both are present.
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-http://localhost:3000/api/auth/github/callback}
     volumes:
-      - ./data:/data
+      - ledger-data:/data
+    restart: unless-stopped
 
-  atelier-gateway:
-    image: michael-angelo-atelier:v0.4
-    ports:
-      - "127.0.0.1:8001:8001"
-    environment:
-      - MICHAEL_ANGELO_ENV=production
-      - MICHAEL_ANGELO_DATA_DIR=/data
-    volumes:
-      - ./data:/data
-    depends_on:
-      - core-api
-
-  control-dashboard:
-    image: michael-angelo-dashboard:v0.4
-    ports:
-      - "127.0.0.1:5173:5173"
-
-  atelier-live:
-    image: michael-angelo-atelier-live:v0.4
-    ports:
-      - "127.0.0.1:5174:5174"
+volumes:
+  ledger-data:

@@ -1,6 +1,6 @@
 import React from 'react';
 import { WatcherItem } from '../types';
-import { Activity, Clock, ShieldCheck, Play, RefreshCw, Layers } from 'lucide-react';
+import { Activity, RefreshCw } from 'lucide-react';
 
 interface WatchersAndCronProps {
   watchers: WatcherItem[];

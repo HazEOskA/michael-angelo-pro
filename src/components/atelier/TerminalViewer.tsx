@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TerminalChunk } from '../../atelier/types';
-import { Terminal as TerminalIcon, Search, Trash2, ShieldCheck, Copy, ArrowDown } from 'lucide-react';
+import { Terminal as TerminalIcon, Search, Trash2, ShieldCheck } from 'lucide-react';
 
 interface TerminalViewerProps {
   chunks: TerminalChunk[];

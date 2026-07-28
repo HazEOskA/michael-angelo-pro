@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AtelierEvent, ReplayManifest } from '../../atelier/types';
 import { globalReplayEngine } from '../../atelier/replay';
-import { Play, Pause, FastForward, RotateCcw, ShieldCheck, FileCheck, Layers } from 'lucide-react';
+import { Play, Pause, RotateCcw, ShieldCheck } from 'lucide-react';
 
 interface ReplayPanelProps {
   manifest: ReplayManifest;

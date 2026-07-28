@@ -2,20 +2,13 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mission, MissionMode, MissionState } from '../types';
 import {
-  Compass,
-  Sparkles,
-  Play,
   CheckCircle2,
-  Clock,
   PlusCircle,
   Flame,
   FileCode2,
   Terminal,
   Layers,
   ArrowRight,
-  RotateCw,
-  AlertOctagon,
-  ShieldAlert,
 } from 'lucide-react';
 
 interface MissionLifecycleProps {

@@ -5,11 +5,9 @@ import {
   Pause,
   Play,
   XCircle,
-  AlertTriangle,
   Folder,
   Key,
   ShieldAlert,
-  Activity,
   Cpu,
 } from 'lucide-react';
 

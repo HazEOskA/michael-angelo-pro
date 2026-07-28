@@ -3,14 +3,8 @@ import { HermesBridgeConfig, Mission } from '../types';
 import { MICHAEL_IMAGES } from '../data/initialData';
 import {
   Users,
-  ShieldCheck,
-  ShieldAlert,
   Terminal,
-  Cpu,
   Bot,
-  Layers,
-  ArrowRight,
-  Zap,
   Sliders,
   CheckCircle2,
   XCircle,

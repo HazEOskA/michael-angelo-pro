@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FileChange } from '../../atelier/types';
-import { FileCode, ShieldCheck, ArrowRight, GitCommit, FilePlus, FileEdit, Trash2 } from 'lucide-react';
+import { FileCode, ShieldCheck, ArrowRight } from 'lucide-react';
 
 interface FileDiffViewerProps {
   fileChanges: FileChange[];

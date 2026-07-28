@@ -1,6 +1,6 @@
 import React from 'react';
 import { AtelierEvent } from '../../atelier/types';
-import { Terminal, ShieldCheck, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 
 interface ToolActivityPanelProps {
   events: AtelierEvent[];

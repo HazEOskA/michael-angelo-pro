@@ -2,23 +2,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Send,
-  Sparkles,
   Bot,
-  User,
   ShieldCheck,
-  Zap,
   BookOpen,
   Volume2,
   VolumeX,
   Copy,
   Check,
-  RefreshCw,
   Trash2,
-  Cpu,
-  Terminal,
-  MessageSquare,
 } from 'lucide-react';
-import { useLanguage } from '../../context/LanguageContext';
 import { localAvatar } from '../../utils/avatar';
 
 const MICHAEL_AVATAR = localAvatar('Michael Angelo');
@@ -47,7 +39,6 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ];
 
 export const AgentChatPanel: React.FC = () => {
-  const { t } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   MichaelState,
   Mission,
@@ -6,7 +6,6 @@ import {
   MichaelMood,
   SafetyGate,
   HermesBridgeConfig,
-  LedgerEvent,
   WatcherItem,
   CortexModel,
   CodeDaVinciRule,
@@ -17,7 +16,6 @@ import {
   CODE_DA_VINCI_RULES,
   INITIAL_HERMES_CONFIG,
   INITIAL_MISSIONS,
-  INITIAL_LEDGER_EVENTS,
   INITIAL_WATCHERS,
   CORTEX_MODELS,
 } from './data/initialData';
@@ -36,7 +34,8 @@ import { LocalObsidianVault } from './components/atelier/LocalObsidianVault';
 import { AgentChatPanel } from './components/atelier/AgentChatPanel';
 import { SafetyGatesComplianceWidget } from './components/atelier/SafetyGatesComplianceWidget';
 import { MichaelAngeloOperatingSystemDashboard } from './components/atelier/MichaelAngeloOperatingSystemDashboard';
-import { Login, AuthUser } from './components/Login';
+import { Login } from './components/Login';
+import { api, SessionUser } from './api/client';
 
 import vitruvianCyberImg from './assets/images/michael_vitruvian_cyber_1784993777789.jpg';
 import creationAiImg from './assets/images/michelangelo_creation_ai_1784993821148.jpg';
@@ -44,14 +43,14 @@ import creationAiImg from './assets/images/michelangelo_creation_ai_178499382114
 import { Activity, AlertTriangle, Compass, ExternalLink, Sparkles } from 'lucide-react';
 
 export default function App() {
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authUser, setAuthUser] = useState<SessionUser | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('CHAT');
   const [michaelState, setMichaelState] = useState<MichaelState>(INITIAL_MICHAEL_STATE);
   const [missions, setMissions] = useState<Mission[]>(INITIAL_MISSIONS);
-  const [safetyGates, setSafetyGates] = useState<SafetyGate[]>(SAFETY_GATES);
+  const [safetyGates] = useState<SafetyGate[]>(SAFETY_GATES);
   const [codeDaVinciRules] = useState<CodeDaVinciRule[]>(CODE_DA_VINCI_RULES);
   const [hermesConfig, setHermesConfig] = useState<HermesBridgeConfig>(INITIAL_HERMES_CONFIG);
-  const [ledgerEvents, setLedgerEvents] = useState<LedgerEvent[]>(INITIAL_LEDGER_EVENTS);
   const [watchers, setWatchers] = useState<WatcherItem[]>(INITIAL_WATCHERS);
   const [cortexModels, setCortexModels] = useState<CortexModel[]>(CORTEX_MODELS);
 
@@ -73,6 +72,39 @@ export default function App() {
   const notify = (msg: string) => {
     setActionNotice(msg);
     setTimeout(() => setActionNotice(null), 4000);
+  };
+
+  // Restore an existing server session on load so a refresh does not log out.
+  useEffect(() => {
+    api
+      .currentUser()
+      .then(({ user }) => setAuthUser(user))
+      .catch(() => setAuthUser(null))
+      .finally(() => setSessionChecked(true));
+  }, []);
+
+  /**
+   * Appends to the durable ledger and mirrors the resulting head hash into the
+   * kernel state. Ledger writes require a session, so a failure is surfaced to
+   * the operator instead of being silently swallowed.
+   */
+  const recordLedgerEvent = async (
+    missionId: string,
+    eventType: string,
+    payload: Record<string, unknown>
+  ) => {
+    try {
+      const event = await api.appendLedgerEvent({ missionId, eventType, payload });
+      setMichaelState((prev) => ({ ...prev, lastVerifiedHash: event.currentHash }));
+      return event;
+    } catch (error) {
+      notify(
+        `Nie udało się zapisać zdarzenia w rejestrze: ${
+          error instanceof Error ? error.message : 'błąd sieci'
+        }`
+      );
+      return null;
+    }
   };
 
   const handleSelectMood = (newMood: MichaelMood) => {
@@ -128,31 +160,14 @@ export default function App() {
       )
     );
 
-    // 3. Append HARAKIRI event to ledger with SHA-256 chaining
-    const newSeq = ledgerEvents.length + 1;
-    const lastHash =
-      ledgerEvents[ledgerEvents.length - 1]?.currentHash ??
-      'GENESIS_0000000000000000000000000000000000000000000000000000000000000000';
-    const harakiriHash = `harakiri_${Date.now()}_sha256_chained_proof_00000000`;
-
-    const newLedgerEvent: LedgerEvent = {
-      sequence: newSeq,
-      eventId: `evt-harakiri-${Date.now().toString().slice(-4)}`,
-      missionId: targetId,
-      eventType: 'HARAKIRI_TERMINATION_EXECUTED',
-      timestamp: new Date().toISOString(),
-      prevHash: lastHash,
-      currentHash: harakiriHash,
-      payload: {
-        revokedLeases: 1,
-        terminatedPid: hermesConfig.processPid,
-        sandboxDestroyed: true,
-        proofSecured: true,
-      },
-    };
-
-    setLedgerEvents((prev) => [...prev, newLedgerEvent]);
-    setMichaelState((prev) => ({ ...prev, lastVerifiedHash: harakiriHash }));
+    // 3. Seal the event in the durable ledger. The server computes the SHA-256
+    //    digest over the canonical event and chains it to the previous head.
+    void recordLedgerEvent(targetId, 'HARAKIRI_TERMINATION_EXECUTED', {
+      revokedLeases: 1,
+      terminatedPid: hermesConfig.processPid,
+      sandboxDestroyed: true,
+      proofSecured: true,
+    });
 
     notify('HARAKIRI EXECUTED: Subprocesy unicestwione, uprawnienia cofnięte, dowody zabezpieczone.');
   };
@@ -200,6 +215,13 @@ export default function App() {
       handleSelectMood('ARCHITECT');
     }
 
+    void recordLedgerEvent(id, 'MISSION_CREATED', {
+      title: fullMission.title,
+      mode: fullMission.mode,
+      assignedWorker: fullMission.assignedWorker,
+      idempotencyKey: fullMission.idempotencyKey,
+    });
+
     notify(`Utworzono misję ${id} (${newMission.mode} MODE)`);
   };
 
@@ -227,6 +249,8 @@ export default function App() {
         };
       })
     );
+
+    void recordLedgerEvent(missionId, `MISSION_STATE_${newState}`, { newState });
 
     // Update Michael's pose accordingly
     if (newState === 'RUNNING') {
@@ -278,6 +302,15 @@ export default function App() {
     notify(`Wykonano sprawdzanie obserwatora #${id}. Stan zachowany.`);
   };
 
+  // Avoid flashing the login screen while the session cookie is being checked.
+  if (!sessionChecked) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-amber-300 font-mono text-sm">
+        Weryfikacja sesji operatora...
+      </div>
+    );
+  }
+
   if (!authUser) {
     return (
       <Login
@@ -299,8 +332,10 @@ export default function App() {
         onTriggerHarakiri={() => handleTriggerHarakiri()}
         authUser={authUser}
         onLogout={() => {
-          setAuthUser(null);
-          notify('Wylogowano operatora.');
+          void api.logout().finally(() => {
+            setAuthUser(null);
+            notify('Wylogowano operatora.');
+          });
         }}
       />
 
@@ -505,7 +540,7 @@ export default function App() {
 
         {/* Ledger and Proof Tab */}
         {activeTab === 'LEDGER' && (
-          <LedgerAndProof events={ledgerEvents} lastHash={michaelState.lastVerifiedHash} />
+          <LedgerAndProof />
         )}
 
         {/* Daemon & Watchers Tab */}

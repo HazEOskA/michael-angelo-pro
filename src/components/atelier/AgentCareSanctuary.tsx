@@ -1,24 +1,13 @@
 import React, { useState } from 'react';
 import {
   Sparkles,
-  Palette,
-  Ruler,
   Boxes,
-  BookOpen,
-  ShieldCheck,
-  Zap,
   Flame,
   Award,
   Globe,
-  Plus,
   RefreshCw,
-  Search,
   CheckCircle2,
   Lock,
-  Compass,
-  Hammer,
-  Feather,
-  Layers,
   HeartPulse,
 } from 'lucide-react';
 import { MICHAEL_IMAGES } from '../../data/initialData';

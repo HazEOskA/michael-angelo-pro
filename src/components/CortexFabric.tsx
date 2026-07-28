@@ -1,6 +1,6 @@
 import React from 'react';
 import { CortexModel } from '../types';
-import { Cpu, Zap, Activity, ShieldCheck, Sliders } from 'lucide-react';
+import { Cpu } from 'lucide-react';
 
 interface CortexFabricProps {
   models: CortexModel[];

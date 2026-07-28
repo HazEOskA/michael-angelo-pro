@@ -5,18 +5,10 @@ import {
   Sliders,
   Layers,
   Code2,
-  Copy,
-  Check,
-  Zap,
   BarChart2,
-  History,
-  Download,
-  Terminal,
   Cpu,
   ShieldCheck,
   Plus,
-  Trash2,
-  Share2,
 } from 'lucide-react';
 
 interface PromptTemplate {
@@ -60,7 +52,7 @@ Format wyjściowy: Ustrukturyzowana tabela z polami [Tytuł, Cytat, URL, Pewnoś
 
 export const AgentWorkshop: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'STUDIO' | 'PIPELINE' | 'BENCHMARK' | 'VERSIONS'>('STUDIO');
-  const [templates, setTemplates] = useState<PromptTemplate[]>(INITIAL_TEMPLATES);
+  const [templates] = useState<PromptTemplate[]>(INITIAL_TEMPLATES);
   const [selectedTmplId, setSelectedTmplId] = useState<string>('tmpl-01');
 
   // Active Prompt Form State
@@ -78,7 +70,7 @@ export const AgentWorkshop: React.FC = () => {
   const [outputResult, setOutputResult] = useState<string | null>(null);
 
   // Pipeline Builder Nodes
-  const [pipelineNodes, setPipelineNodes] = useState([
+  const [pipelineNodes] = useState([
     { id: '1', type: 'Input', label: 'User Request Stream', provider: 'Atelier Ingress' },
     { id: '2', type: 'Retriever', label: 'Vector RAG & WAL Ledger Search', provider: 'Local Memory' },
     { id: '3', type: 'LLM Agent', label: 'Michael Root Reasoning Core', provider: selectedModel },

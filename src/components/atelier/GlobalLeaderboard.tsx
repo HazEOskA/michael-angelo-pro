@@ -5,21 +5,8 @@ import {
   Crown,
   Swords,
   Zap,
-  Sparkles,
-  Flame,
-  ShieldCheck,
-  TrendingUp,
-  Clock,
   Gift,
-  Play,
-  RotateCcw,
-  CheckCircle2,
   Users,
-  Star,
-  Globe,
-  Sliders,
-  ChevronRight,
-  ExternalLink,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { localAvatar } from '../../utils/avatar';

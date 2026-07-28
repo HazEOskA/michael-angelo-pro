@@ -7,7 +7,6 @@ import {
   AlertOctagon,
   ArrowRight,
   ShieldCheck,
-  DollarSign,
   FileCheck,
 } from 'lucide-react';
 

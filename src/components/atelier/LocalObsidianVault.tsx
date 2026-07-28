@@ -1,32 +1,20 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   BookOpen,
   FileText,
   Folder,
-  Hash,
   Link,
   Save,
-  Download,
-  Share2,
-  Sparkles,
   RefreshCw,
   Search,
-  CheckCircle2,
-  Cpu,
   ShieldCheck,
-  Terminal,
-  Clock,
-  Layers,
   Database,
   Calendar,
   Filter,
-  Eye,
   Edit3,
   X,
   History,
 } from 'lucide-react';
-import { useLanguage } from '../../context/LanguageContext';
 
 export interface ObsidianNote {
   id: string;
@@ -169,7 +157,6 @@ Niezmiennik: Zawsze dbać o spójność danych oraz rejestrować każdy wykonany
 ];
 
 export const LocalObsidianVault: React.FC = () => {
-  const { t } = useLanguage();
   const [notes, setNotes] = useState<ObsidianNote[]>(INITIAL_NOTES);
   const [memories, setMemories] = useState<MemoryEntry[]>(INITIAL_MEMORIES_ENTRIES);
   const [selectedNoteId, setSelectedNoteId] = useState<string>('memories-md');

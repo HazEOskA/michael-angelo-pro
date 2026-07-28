@@ -1,39 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   Compass,
   Cpu,
-  Database,
   Layers,
   Activity,
   ShieldCheck,
   ShieldAlert,
-  Zap,
-  Globe,
   FileText,
   FileCode2,
   CheckCircle2,
-  Clock,
-  Play,
-  RotateCw,
-  ExternalLink,
   Users,
-  Search,
   Terminal,
   Settings,
-  ChevronRight,
-  BarChart3,
-  Award,
-  Sparkles,
   Lock,
-  AlertTriangle,
-  Send,
-  Eye,
-  Check,
-  X,
-  Server,
-  Workflow,
-  Key,
 } from 'lucide-react';
 
 import vitruvianCyberImg from '../../assets/images/michael_vitruvian_cyber_1784993777789.jpg';
@@ -76,9 +55,8 @@ const AGENTS: AgentNode[] = [
 
 export const MichaelAngeloOperatingSystemDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'MISSION' | 'CORTEX' | 'RUNTIME' | 'APPROVALS' | 'VERIFIER' | 'FABRIC' | 'TOOLS' | 'LOGS' | 'SETTINGS'>('MISSION');
-  const [missions, setMissions] = useState<MissionItem[]>(INITIAL_MISSIONS);
+  const [missions] = useState<MissionItem[]>(INITIAL_MISSIONS);
   const [selectedMission, setSelectedMission] = useState<MissionItem>(INITIAL_MISSIONS[0]);
-  const [activeApprovalModal, setActiveApprovalModal] = useState<string | null>(null);
   const [approvalStatus, setApprovalStatus] = useState<Record<string, 'PENDING' | 'APPROVED' | 'REJECTED'>>({
     gate1: 'PENDING',
     gate2: 'PENDING',
@@ -115,7 +93,6 @@ export const MichaelAngeloOperatingSystemDashboard: React.FC = () => {
 
   const handleApproveGate = (gateKey: string) => {
     setApprovalStatus((prev) => ({ ...prev, [gateKey]: 'APPROVED' }));
-    setActiveApprovalModal(null);
     setLogs((prev) => [
       { time: new Date().toLocaleTimeString(), text: `Zatwierdzono bramę bezpieczeństwa: ${gateKey.toUpperCase()}`, icon: 'check' },
       ...prev,

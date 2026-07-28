@@ -1,6 +1,6 @@
 import React from 'react';
 import { TelemetryHealth } from '../../atelier/types';
-import { Activity, ShieldCheck, Database, Cpu, Wifi, Server, Zap } from 'lucide-react';
+import { Activity, Wifi } from 'lucide-react';
 
 interface RuntimeMetricsProps {
   health: TelemetryHealth;

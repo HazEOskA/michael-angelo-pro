@@ -2,18 +2,9 @@ import React, { useState } from 'react';
 import {
   Crown,
   Sparkles,
-  Zap,
-  ShieldCheck,
-  Flame,
-  Globe,
-  Cpu,
   Terminal,
   Play,
-  RotateCcw,
   CheckCircle2,
-  Code2,
-  Layers,
-  Activity,
   Award,
 } from 'lucide-react';
 

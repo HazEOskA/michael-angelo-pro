@@ -41,7 +41,6 @@ import { AuthDifficultyModal, UserAuthProfile } from './AuthDifficultyModal';
 import { GodMissionModal } from './GodMissionModal';
 
 import {
-  Zap,
   Terminal,
   Globe,
   FileCode,
@@ -51,14 +50,11 @@ import {
   Compass,
   AlertTriangle,
   Bot,
-  Layers,
   Sparkles,
   BookOpen,
   HeartPulse,
   UserCheck,
   Crown,
-  Sliders,
-  ShieldCheck,
 } from 'lucide-react';
 import { localAvatar } from '../../utils/avatar';
 
@@ -92,12 +88,12 @@ export const AtelierLiveWorkspace: React.FC<AtelierLiveWorkspaceProps> = ({
 
   const [agents, setAgents] = useState<AgentNode[]>(INITIAL_AGENTS);
   const [selectedAgentId, setSelectedAgentId] = useState<string>('agent-michael-root');
-  const [tasks, setTasks] = useState<MissionTask[]>(INITIAL_MISSION_TASKS);
+  const [tasks] = useState<MissionTask[]>(INITIAL_MISSION_TASKS);
   const [terminalChunks, setTerminalChunks] = useState<TerminalChunk[]>(INITIAL_TERMINAL_CHUNKS);
   const [browserSession, setBrowserSession] = useState<BrowserSession>(INITIAL_BROWSER_SESSIONS[0]);
-  const [fileChanges, setFileChanges] = useState<FileChange[]>(INITIAL_FILE_CHANGES);
+  const [fileChanges] = useState<FileChange[]>(INITIAL_FILE_CHANGES);
   const [events, setEvents] = useState<AtelierEvent[]>(globalEventStore.getEventsForMission(missionId));
-  const [narrative, setNarrative] = useState<ExecutionNarrative>(INITIAL_NARRATIVE);
+  const [narrative] = useState<ExecutionNarrative>(INITIAL_NARRATIVE);
   const [telemetryHealth, setTelemetryHealth] = useState<TelemetryHealth>(globalTelemetryGateway.getHealth());
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -165,7 +161,6 @@ export const AtelierLiveWorkspace: React.FC<AtelierLiveWorkspaceProps> = ({
       );
 
       // 2. Append a terminal stdout event periodically
-      const newSeq = globalEventStore.getLatestSequence(missionId) + 1;
       const sampleLogs = [
         '[WAL-DB] Checkpoint WAL write committed securely.',
         '[HERMES-WORKER] Execution contract state verified positive.',

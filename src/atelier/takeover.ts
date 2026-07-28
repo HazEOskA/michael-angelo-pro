@@ -1,4 +1,4 @@
-import { TakeoverState, TakeoverStatus } from './types';
+import { TakeoverState } from './types';
 
 export class TakeoverManager {
   private state: TakeoverState = {

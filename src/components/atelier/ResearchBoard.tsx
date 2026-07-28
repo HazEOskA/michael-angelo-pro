@@ -4,16 +4,11 @@ import {
   Search,
   BookOpen,
   ShieldCheck,
-  Download,
   ExternalLink,
-  Plus,
-  FileText,
   Filter,
   Sparkles,
-  Link,
   Table,
   Layers,
-  Cpu,
 } from 'lucide-react';
 
 export interface ResearchItem {

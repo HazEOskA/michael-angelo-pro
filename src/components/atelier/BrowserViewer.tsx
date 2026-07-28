@@ -2,12 +2,8 @@ import React, { useState } from 'react';
 import { BrowserSession } from '../../atelier/types';
 import {
   Globe,
-  RefreshCw,
   Download,
-  AlertOctagon,
-  History,
   Lock,
-  ExternalLink,
   ShieldCheck,
   MousePointer,
 } from 'lucide-react';

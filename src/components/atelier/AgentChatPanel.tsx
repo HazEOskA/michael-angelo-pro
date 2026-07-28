@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Send,
@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { localAvatar } from '../../utils/avatar';
+import { useLanguage } from '../../context/LanguageContext';
 
 const MICHAEL_AVATAR = localAvatar('Michael Angelo');
 const OPERATOR_AVATAR = localAvatar('Operator');
@@ -26,24 +27,30 @@ export interface ChatMessage {
   memorySynced?: boolean;
 }
 
-const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: 'msg-welcome',
-    sender: 'MICHAEL',
-    senderTitle: 'Michael Angelo (Główny Agent AI)',
-    avatarUrl: MICHAEL_AVATAR,
-    text: 'Witaj, Operatorze! Jestem Michael Angelo — Twój Główny Agent AI. Możemy porozmawiać na dowolny temat, omówić kod, zorganizować pamięć w Obsidian (memories.md) lub wygenerować plan działania. W czym mogę Ci dzisiaj pomóc?',
-    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    memorySynced: true,
-  },
-];
-
 export const AgentChatPanel: React.FC = () => {
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const { t } = useLanguage();
+
+  const welcomeMessage = useCallback(
+    (): ChatMessage => ({
+      id: 'msg-welcome',
+      sender: 'MICHAEL',
+      senderTitle: t('chat.agent'),
+      avatarUrl: MICHAEL_AVATAR,
+      text: t('chat.welcome'),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      memorySynced: true,
+    }),
+    [t]
+  );
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [welcomeMessage()]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  // Which backend answered last: the badge must not claim Gemini when the
+  // server fell back to its local engine.
+  const [engine, setEngine] = useState<'gemini' | 'local'>('local');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -63,7 +70,7 @@ export const AgentChatPanel: React.FC = () => {
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       sender: 'USER',
-      senderTitle: 'Operator (Ty)',
+      senderTitle: t('chat.operator'),
       avatarUrl: OPERATOR_AVATAR,
       text,
       timestamp: time,
@@ -93,7 +100,8 @@ export const AgentChatPanel: React.FC = () => {
       }
 
       const data = await res.json();
-      const responseText = data.text || 'Otrzymano odpowiedź z modelu Gemini.';
+      const responseText = data.text || t('chat.unreachable');
+      setEngine(data.engine === 'gemini' ? 'gemini' : 'local');
 
       // TTS audio if enabled
       if (audioEnabled && 'speechSynthesis' in window) {
@@ -109,7 +117,7 @@ export const AgentChatPanel: React.FC = () => {
       const agentMsg: ChatMessage = {
         id: `michael-${Date.now()}`,
         sender: 'MICHAEL',
-        senderTitle: 'Michael Angelo (Główny Agent AI)',
+        senderTitle: t('chat.agent'),
         avatarUrl: MICHAEL_AVATAR,
         text: responseText,
         timestamp: data.timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -119,16 +127,18 @@ export const AgentChatPanel: React.FC = () => {
       setMessages((prev) => [...prev, agentMsg]);
     } catch (error: any) {
       console.error('Chat API Error:', error);
+      setEngine('local');
 
-      // Intelligent local fallback response
+      // The server could not be reached at all, so say so instead of claiming
+      // the message was recorded.
       const fallbackMsg: ChatMessage = {
         id: `michael-fallback-${Date.now()}`,
         sender: 'MICHAEL',
-        senderTitle: 'Michael Angelo (Główny Agent AI)',
+        senderTitle: t('chat.agent'),
         avatarUrl: MICHAEL_AVATAR,
-        text: `Przeanalizowałem Twoją wiadomość: "${text}". Jestem gotowy do dalszych instrukcji. Wszystkie Twoje zapytania są rejestrowane i powiązane z pamięcią Obsidian.`,
+        text: t('chat.unreachable'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        memorySynced: true,
+        memorySynced: false,
       };
       setMessages((prev) => [...prev, fallbackMsg]);
     } finally {
@@ -137,7 +147,7 @@ export const AgentChatPanel: React.FC = () => {
   };
 
   const handleClearChat = () => {
-    setMessages(INITIAL_MESSAGES);
+    setMessages([welcomeMessage()]);
   };
 
   const handleCopyText = (id: string, text: string) => {
@@ -160,14 +170,14 @@ export const AgentChatPanel: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold text-[10px] tracking-wider uppercase">
-                CZAT AGENTA GŁÓWNEGO
+                {t('chat.badge')}
               </span>
               <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-bold flex items-center gap-1 font-mono">
-                <ShieldCheck className="w-3 h-3" /> GEMINI 3.6 FLASH LIVE
+                <ShieldCheck className="w-3 h-3" /> {engine === 'gemini' ? t('chat.engineGemini') : t('chat.engineLocal')}
               </span>
             </div>
             <h2 className="text-lg font-serif font-bold text-[#f0e2c8] mt-1">
-              Rozmowa z Agentem Michael Angelo
+              {t('chat.title')}
             </h2>
           </div>
         </div>
@@ -181,20 +191,20 @@ export const AgentChatPanel: React.FC = () => {
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-md'
                 : 'bg-[#0a0806] text-[#8c7a5e] border-[#3a2e1d] hover:text-[#e2d5bc]'
             }`}
-            title="Lektor głosu agenta"
+            title={t('chat.voiceTitle')}
           >
             {audioEnabled ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4" />}
-            <span className="hidden sm:inline">{audioEnabled ? 'Głos ON' : 'Głos Muted'}</span>
+            <span className="hidden sm:inline">{audioEnabled ? t('chat.voiceOn') : t('chat.voiceOff')}</span>
           </button>
 
           {/* Clear Chat Button */}
           <button
             onClick={handleClearChat}
             className="px-3 py-1.5 rounded-xl bg-[#1a130b] hover:bg-[#281c10] text-[#a69272] hover:text-amber-200 border border-[#3a2e1d] flex items-center gap-1.5 transition cursor-pointer font-bold"
-            title="Wyczyść historię czatu"
+            title={t('chat.clearTitle')}
           >
             <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-            <span className="hidden sm:inline">Wyczyść czat</span>
+            <span className="hidden sm:inline">{t('chat.clear')}</span>
           </button>
         </div>
       </div>
@@ -236,7 +246,7 @@ export const AgentChatPanel: React.FC = () => {
                       <button
                         onClick={() => handleCopyText(msg.id, msg.text)}
                         className="text-[#8c7a5e] hover:text-amber-300 p-0.5 cursor-pointer"
-                        title="Kopiuj tekst"
+                        title={t('chat.copyTitle')}
                       >
                         {copiedId === msg.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                       </button>
@@ -250,7 +260,7 @@ export const AgentChatPanel: React.FC = () => {
                   {msg.memorySynced && msg.sender === 'MICHAEL' && (
                     <div className="flex items-center gap-1.5 text-[9px] text-amber-400 font-mono pt-1 border-t border-[#261d12]">
                       <BookOpen className="w-3 h-3 text-amber-400" />
-                      <span>Zsynchronizowano z Obsidian [[memories.md]]</span>
+                      <span>{t('chat.memorySynced')}</span>
                     </div>
                   )}
                 </div>
@@ -262,7 +272,7 @@ export const AgentChatPanel: React.FC = () => {
           {isTyping && (
             <div className="flex items-center gap-2.5 p-3.5 bg-[#18130d] border border-amber-500/40 rounded-xl text-amber-300 text-xs w-fit animate-pulse">
               <Bot className="w-4 h-4 animate-spin text-amber-400" />
-              <span>Michael Angelo generuje odpowiedź w czasie rzeczywistym...</span>
+              <span>{t('chat.typing')}</span>
             </div>
           )}
           <div ref={messagesEndRef} />
@@ -272,30 +282,30 @@ export const AgentChatPanel: React.FC = () => {
         <div className="space-y-3 pt-3 border-t border-[#3a2e1d]">
           {/* Quick Prompt Starters */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-[10px] scrollbar-none">
-            <span className="text-[#8c7a5e] shrink-0 font-bold">Propozycje:</span>
+            <span className="text-[#8c7a5e] shrink-0 font-bold">{t('chat.suggestions')}</span>
             <button
               onClick={() => handleSendMessage('Jak działa system pamięci Obsidian memories.md?')}
               className="px-3 py-1 rounded-lg bg-[#1f170e] hover:bg-[#2d2113] border border-[#4a371f] text-amber-200 cursor-pointer shrink-0 transition"
             >
-              🧠 Wyjaśnij memories.md
+              {t('chat.suggestMemories')}
             </button>
             <button
               onClick={() => handleSendMessage('Stwórz plan działania i zadania dla mojego projektu.')}
               className="px-3 py-1 rounded-lg bg-[#1f170e] hover:bg-[#2d2113] border border-[#4a371f] text-amber-200 cursor-pointer shrink-0 transition"
             >
-              📋 Stwórz plan projektu
+              {t('chat.suggestPlan')}
             </button>
             <button
               onClick={() => handleSendMessage('Napisz przykładową funkcję w TypeScript dla API.')}
               className="px-3 py-1 rounded-lg bg-[#1f170e] hover:bg-[#2d2113] border border-[#4a371f] text-amber-200 cursor-pointer shrink-0 transition"
             >
-              💻 Napisz kod TypeScript
+              {t('chat.suggestCode')}
             </button>
             <button
               onClick={() => handleSendMessage('Przeanalizuj obecny status i stan bezpieczeństwa Atelier.')}
               className="px-3 py-1 rounded-lg bg-[#1f170e] hover:bg-[#2d2113] border border-[#4a371f] text-amber-200 cursor-pointer shrink-0 transition"
             >
-              🛡️ Raport stanu systemu
+              {t('chat.suggestStatus')}
             </button>
           </div>
 
@@ -311,7 +321,7 @@ export const AgentChatPanel: React.FC = () => {
               type="text"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder="Zadaj pytanie lub wydaj polecenie do Agenta Michael Angelo..."
+              placeholder={t('chat.placeholder')}
               className="flex-1 bg-[#0a0806] border-2 border-[#3a2e1d] focus:border-amber-500 rounded-xl px-4 py-3 text-xs text-[#f0e2c8] focus:outline-none font-sans shadow-inner placeholder-[#6e5d44]"
             />
             <button
@@ -320,7 +330,7 @@ export const AgentChatPanel: React.FC = () => {
               className="px-5 py-3 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 disabled:opacity-40 text-slate-950 font-bold rounded-xl cursor-pointer text-xs flex items-center gap-2 transition shadow-lg shadow-amber-950/50"
             >
               <Send className="w-4 h-4" />
-              <span>Wyślij</span>
+              <span>{t('chat.send')}</span>
             </button>
           </form>
         </div>

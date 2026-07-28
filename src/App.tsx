@@ -36,6 +36,7 @@ import { SafetyGatesComplianceWidget } from './components/atelier/SafetyGatesCom
 import { MichaelAngeloOperatingSystemDashboard } from './components/atelier/MichaelAngeloOperatingSystemDashboard';
 import { Login } from './components/Login';
 import { api, SessionUser } from './api/client';
+import { useLanguage } from './context/LanguageContext';
 
 import vitruvianCyberImg from './assets/images/michael_vitruvian_cyber_1784993777789.jpg';
 import creationAiImg from './assets/images/michelangelo_creation_ai_1784993821148.jpg';
@@ -43,6 +44,7 @@ import creationAiImg from './assets/images/michelangelo_creation_ai_178499382114
 import { Activity, AlertTriangle, Compass, ExternalLink, Sparkles } from 'lucide-react';
 
 export default function App() {
+  const { t } = useLanguage();
   const [authUser, setAuthUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('CHAT');
@@ -99,8 +101,8 @@ export default function App() {
       return event;
     } catch (error) {
       notify(
-        `Nie udało się zapisać zdarzenia w rejestrze: ${
-          error instanceof Error ? error.message : 'błąd sieci'
+        `${t('app.ledgerWriteFailed')} ${
+          error instanceof Error ? error.message : 'network error'
         }`
       );
       return null;
@@ -306,7 +308,7 @@ export default function App() {
   if (!sessionChecked) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center text-amber-300 font-mono text-sm">
-        Weryfikacja sesji operatora...
+        {t('app.checkingSession')}
       </div>
     );
   }
@@ -316,7 +318,7 @@ export default function App() {
       <Login
         onLoginSuccess={(user) => {
           setAuthUser(user);
-          notify(`Zalogowano pomyślnie jako ${user.name} (${user.provider})`);
+          notify(`${t('app.loggedIn')} ${user.name} (${user.provider})`);
         }}
       />
     );
@@ -334,7 +336,7 @@ export default function App() {
         onLogout={() => {
           void api.logout().finally(() => {
             setAuthUser(null);
-            notify('Wylogowano operatora.');
+            notify(t('app.loggedOut'));
           });
         }}
       />
@@ -382,15 +384,15 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      STUDIO LIVE
+                      {t('card.atelier.badge')}
                     </span>
                     <ExternalLink className="w-5 h-5 text-amber-400 group-hover:scale-110 transition-transform" />
                   </div>
                   <h3 className="text-lg font-serif font-bold text-slate-100 group-hover:text-amber-200">
-                    Atelier Studio v0.4 Observability
+                    {t('card.atelier.title')}
                   </h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Obserwuj hierarchię subagentów, terminal, klatki przeglądarki (1 fps), diffy plików, protokół takeover i odtwarzacz replay w czasie rzeczywistym.
+                    {t('card.atelier.body')}
                   </p>
                 </div>
 
@@ -403,7 +405,7 @@ export default function App() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
                   <span className="absolute bottom-2 left-2 text-[10px] font-mono text-amber-300 font-bold">
-                    Wielowątkowość Subagentów
+                    {t('card.atelier.caption')}
                   </span>
                 </div>
               </div>
@@ -416,15 +418,15 @@ export default function App() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                      CODE DA VINCI (SOUL.MD)
+                      {t('card.davinci.badge')}
                     </span>
                     <Compass className="w-5 h-5 text-purple-400 group-hover:rotate-45 transition-transform" />
                   </div>
                   <h3 className="text-lg font-serif font-bold text-slate-100 group-hover:text-purple-200">
-                    Rysunek Człowieka Witrwiańskiego & 7 Bram
+                    {t('card.davinci.title')}
                   </h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Interaktywny model z naniesionymi węzłami architektury, niezmiennikami jądra oraz regułami bezpieczeństwa.
+                    {t('card.davinci.body')}
                   </p>
                 </div>
 
@@ -437,7 +439,7 @@ export default function App() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
                   <span className="absolute bottom-2 left-2 text-[10px] font-mono text-purple-300 font-bold">
-                    Stworzenie Iskry AI
+                    {t('card.davinci.caption')}
                   </span>
                 </div>
               </div>
@@ -450,21 +452,21 @@ export default function App() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                      OBSIDIAN VAULT
+                      {t('card.obsidian.badge')}
                     </span>
                     <Activity className="w-5 h-5 text-emerald-400" />
                   </div>
                   <h3 className="text-lg font-serif font-bold text-slate-100 group-hover:text-emerald-200">
-                    Lokalny Skarbiec memories.md
+                    {t('card.obsidian.title')}
                   </h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Każde wykonane zadanie, raport oraz notatka są automatycznie indeksowane w pliku memories.md powiązanym z pamięcią agenta.
+                    {t('card.obsidian.body')}
                   </p>
                 </div>
 
                 <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-[10px] font-mono text-emerald-300 flex items-center justify-between mt-2">
-                  <span>Przeszukiwanie Pamięci</span>
-                  <span className="font-bold underline">Otwórz memories.md &rarr;</span>
+                  <span>{t('card.obsidian.search')}</span>
+                  <span className="font-bold underline">{t('card.obsidian.open')}</span>
                 </div>
               </div>
             </div>
@@ -474,9 +476,9 @@ export default function App() {
               <div className="flex items-center justify-between border-b border-amber-500/30 pb-2">
                 <h3 className="text-base font-serif font-bold text-slate-100 flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-amber-400" />
-                  Najważniejszy Panel: Centrum Dowodzenia i Czat Agenta Michael
+                  {t('dashboard.chatHeading')}
                 </h3>
-                <span className="text-xs font-mono text-amber-300">Live Agent Intelligence Bridge</span>
+                <span className="text-xs font-mono text-amber-300">{t('dashboard.chatSubheading')}</span>
               </div>
               <AgentChatPanel />
             </div>
@@ -557,8 +559,8 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs font-mono text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-          <span>MICHAEL ANGELO KERNEL v0.3 &copy; 2026 — Evidence-First Autonomous Agent Runtime</span>
-          <span className="text-amber-500/80">Code Da Vinci &bull; 7 Safety Gates &bull; SQLite WAL</span>
+          <span>{t('app.footerLeft')}</span>
+          <span className="text-amber-500/80">{t('app.footerRight')}</span>
         </div>
       </footer>
     </div>

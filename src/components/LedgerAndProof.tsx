@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { api, ApiLedgerEvent, IntegrityReport } from '../api/client';
+import { useLanguage } from '../context/LanguageContext';
 import { Database, Download, Lock, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 
 /**
@@ -8,6 +9,7 @@ import { Database, Download, Lock, RefreshCw, ShieldAlert, ShieldCheck } from 'l
  * than reporting a hardcoded status.
  */
 export const LedgerAndProof: React.FC = () => {
+  const { t } = useLanguage();
   const [events, setEvents] = useState<ApiLedgerEvent[]>([]);
   const [headHash, setHeadHash] = useState<string>('');
   const [integrity, setIntegrity] = useState<IntegrityReport | null>(null);
@@ -26,11 +28,11 @@ export const LedgerAndProof: React.FC = () => {
       setHeadHash(listing.headHash);
       setIntegrity(report);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nie udało się pobrać rejestru.');
+      setError(err instanceof Error ? err.message : t('ledger.loadFailed'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -47,7 +49,7 @@ export const LedgerAndProof: React.FC = () => {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nie udało się wygenerować pakietu dowodowego.');
+      setError(err instanceof Error ? err.message : t('ledger.bundleFailed'));
     }
   };
 
@@ -58,13 +60,13 @@ export const LedgerAndProof: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2.5 py-0.5 rounded text-xs font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                SQLITE WAL LEDGER & PROOF BUNDLE
+                {t('ledger.badge')}
               </span>
-              <span className="text-xs font-mono text-slate-400">Append-Only SHA-256 Hash Chain</span>
+              <span className="text-xs font-mono text-slate-400">{t('ledger.subtitle')}</span>
             </div>
             <h2 className="text-xl font-serif font-bold text-slate-100 mt-1 flex items-center gap-2">
               <Database className="w-5 h-5 text-amber-400" />
-              Rejestr Dowodów APR i Samopodpisany Pakiet Proof
+              {t('ledger.title')}
             </h2>
           </div>
 
@@ -75,14 +77,14 @@ export const LedgerAndProof: React.FC = () => {
               className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 font-mono text-xs font-bold flex items-center gap-2 transition"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>Odśwież & Zweryfikuj</span>
+              <span>{t('ledger.refresh')}</span>
             </button>
             <button
               onClick={() => void handleDownloadProof()}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-mono text-xs font-bold flex items-center gap-2 hover:from-amber-400 hover:to-amber-500 transition-all shadow-lg"
             >
               <Download className="w-4 h-4" />
-              <span>Pobierz Proof Bundle (JSON)</span>
+              <span>{t('ledger.download')}</span>
             </button>
           </div>
         </div>
@@ -110,8 +112,8 @@ export const LedgerAndProof: React.FC = () => {
             <div className="space-y-0.5">
               <p className="font-bold">
                 {integrity.valid
-                  ? `Łańcuch zweryfikowany: ${integrity.checkedEvents} zdarzeń, wszystkie skróty przeliczone ponownie.`
-                  : `Naruszenie integralności w sekwencji #${integrity.brokenAtSequence}`}
+                  ? `${t('ledger.verified')} ${integrity.checkedEvents} ${t('ledger.verifiedSuffix')}`
+                  : `${t('ledger.broken')} #${integrity.brokenAtSequence}`}
               </p>
               {!integrity.valid && integrity.reason && <p className="opacity-80">{integrity.reason}</p>}
             </div>
@@ -122,7 +124,7 @@ export const LedgerAndProof: React.FC = () => {
         <div className="mt-6 bg-slate-950 p-4 rounded-xl border border-amber-500/30 space-y-1">
           <div className="text-[11px] font-mono text-amber-400 font-bold flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5" />
-            Kluczowy Hasz Szczytu Łańcucha (WAL Head Hash):
+            {t('ledger.headHash')}
           </div>
           <p className="text-xs font-mono text-slate-200 break-all bg-slate-900 p-2 rounded border border-slate-800">
             {headHash || '—'}
@@ -132,13 +134,12 @@ export const LedgerAndProof: React.FC = () => {
         {/* Ledger Hash Chain Timeline */}
         <div className="mt-6 space-y-3">
           <h3 className="text-xs font-mono text-amber-400 uppercase tracking-wider font-bold">
-            Ścieżka Łańcucha Hashującego ({events.length} Wpisów)
+            {t('ledger.chainPath')} ({events.length} {t('ledger.entries')})
           </h3>
 
           {!loading && events.length === 0 && (
             <p className="text-xs font-mono text-slate-400 bg-slate-950 p-4 rounded-xl border border-slate-800">
-              Rejestr jest pusty. Każda operacja misji (utworzenie, przejście stanu, HARAKIRI) dopisze tu
-              zdarzenie z realnym skrótem SHA-256.
+              {t('ledger.empty')}
             </p>
           )}
 
@@ -151,7 +152,7 @@ export const LedgerAndProof: React.FC = () => {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      SEKWENCJA #{evt.sequence}
+                      {t('ledger.sequence')} #{evt.sequence}
                     </span>
                     <span className="text-xs font-mono font-bold text-slate-200">{evt.eventType}</span>
                     <span className="text-[10px] font-mono text-slate-500">{evt.missionId}</span>
@@ -163,16 +164,16 @@ export const LedgerAndProof: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono">
                   <div className="bg-slate-900 p-2 rounded border border-slate-800 text-slate-400 truncate">
-                    <span className="text-amber-400">Poprzedni Hash:</span> {evt.prevHash.substring(0, 16)}...
+                    <span className="text-amber-400">{t('ledger.prevHash')}</span> {evt.prevHash.substring(0, 16)}...
                   </div>
                   <div className="bg-slate-900 p-2 rounded border border-slate-800 text-slate-400 truncate">
-                    <span className="text-emerald-400">Obecny Hash:</span> {evt.currentHash.substring(0, 16)}...
+                    <span className="text-emerald-400">{t('ledger.currentHash')}</span> {evt.currentHash.substring(0, 16)}...
                   </div>
                 </div>
 
                 <div className="bg-slate-900/60 p-2 rounded border border-slate-800 text-[11px] font-mono text-slate-300">
                   <span className="text-slate-500 block text-[10px]">
-                    Ładunek Zdarzenia (Payload) — autor: {evt.actor}
+                    {t('ledger.payload')} {evt.actor}
                   </span>
                   <code className="break-all">{JSON.stringify(evt.payload)}</code>
                 </div>

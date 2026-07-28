@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Github, Key, ShieldCheck, Sparkles, Globe } from 'lucide-react';
 import { api, ApiError, AuthProviders, SessionUser } from '../api/client';
+import { useLanguage } from '../context/LanguageContext';
 
 interface LoginProps {
   onLoginSuccess: (user: SessionUser) => void;
@@ -12,6 +13,7 @@ interface LoginProps {
  * cannot actually perform are rendered as unavailable rather than simulated.
  */
 export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
+  const { t } = useLanguage();
   const [pending, setPending] = useState<string | null>(null);
   const [customName, setCustomName] = useState('');
   const [providers, setProviders] = useState<AuthProviders | null>(null);
@@ -38,7 +40,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
       onLoginSuccess(user);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : 'Serwer sesji jest nieosiągalny. Spróbuj ponownie.'
+        err instanceof ApiError ? err.message : t('login.serverUnreachable')
       );
     } finally {
       setPending(null);
@@ -58,15 +60,14 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>ATELIER LIVE OPERATOR GATE</span>
+            <span>{t('login.badge')}</span>
           </div>
 
           <h1 className="text-2xl font-serif font-bold text-slate-100 tracking-tight pt-1">
-            Michael Angelo Kernel
+            {t('login.title')}
           </h1>
           <p className="text-slate-400 text-xs">
-            Wymagana weryfikacja tożsamości operatora przed uzyskaniem dostępu do pulpitu nawigacyjnego i
-            wykonania misji.
+            {t('login.subtitle')}
           </p>
         </div>
 
@@ -79,21 +80,21 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         {/* Optional operator handle, used for the guest session name */}
         <div className="space-y-1.5">
           <label className="text-[11px] font-bold text-slate-300 block" htmlFor="operator-handle">
-            Pseudonim / Identyfikator Operatora (Opcjonalnie):
+            {t('login.handleLabel')}
           </label>
           <input
             id="operator-handle"
             type="text"
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
-            placeholder="np. osabarca-dev"
+            placeholder={t('login.handlePlaceholder')}
             className="w-full px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-500 focus:outline-none text-slate-200 text-xs transition"
           />
         </div>
 
         <div className="space-y-3">
           <span className="text-[11px] font-bold text-slate-400 block border-b border-slate-800 pb-1">
-            Zaloguj się przez Dostawcę Tożsamości OAuth:
+            {t('login.providersLabel')}
           </span>
 
           {/* GitHub — the only provider with a real server-side implementation */}
@@ -102,8 +103,8 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             disabled={!githubReady || pending !== null}
             title={
               githubReady
-                ? 'Logowanie przez GitHub OAuth'
-                : 'Wymaga skonfigurowania GITHUB_CLIENT_ID i GITHUB_CLIENT_SECRET na serwerze'
+                ? t('login.githubTitleReady')
+                : t('login.githubTitleUnavailable')
             }
             className="w-full py-2.5 px-4 bg-slate-950 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-slate-950 disabled:cursor-not-allowed text-slate-100 rounded-xl border border-slate-800 hover:border-amber-500/50 cursor-pointer flex items-center justify-between transition group"
           >
@@ -112,14 +113,14 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                 <Github className="w-4 h-4" />
               </div>
               <div className="text-left">
-                <span className="text-xs font-bold block text-slate-200">Kontynuuj przez GitHub</span>
+                <span className="text-xs font-bold block text-slate-200">{t('login.github')}</span>
                 <span className="text-[10px] text-slate-400">
-                  {githubReady ? 'github.com / OAuth 2.0' : 'Niedostępne — brak konfiguracji OAuth'}
+                  {githubReady ? t('login.githubReady') : t('login.githubUnavailable')}
                 </span>
               </div>
             </div>
             {pending === 'GitHub' ? (
-              <span className="text-[10px] text-amber-400 animate-pulse font-bold">Przekierowanie...</span>
+              <span className="text-[10px] text-amber-400 animate-pulse font-bold">{t('login.redirecting')}</span>
             ) : (
               <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 transition" />
             )}
@@ -131,31 +132,31 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             <div
               key={name}
               className="w-full py-2.5 px-4 bg-slate-950/60 text-slate-500 rounded-xl border border-slate-800/60 flex items-center justify-between opacity-60"
-              title="Ten dostawca nie jest zaimplementowany po stronie serwera."
+              title={t('login.providerDisabledTitle')}
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-slate-800/40 border border-slate-700/40 flex items-center justify-center">
                   {name === 'Google' ? <Globe className="w-4 h-4" /> : <Key className="w-4 h-4" />}
                 </div>
                 <div className="text-left">
-                  <span className="text-xs font-bold block">Kontynuuj przez {name}</span>
-                  <span className="text-[10px]">Niezaimplementowane</span>
+                  <span className="text-xs font-bold block">{t('login.continueWith')} {name}</span>
+                  <span className="text-[10px]">{t('login.notImplemented')}</span>
                 </div>
               </div>
-              <span className="text-[10px] font-bold uppercase">Wkrótce</span>
+              <span className="text-[10px] font-bold uppercase">{t('login.comingSoon')}</span>
             </div>
           ))}
         </div>
 
         {/* Guest session — a real, unprivileged server session */}
         <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-3">
-          <span className="text-[10px] text-slate-400">Brak konta?</span>
+          <span className="text-[10px] text-slate-400">{t('login.noAccount')}</span>
           <button
             onClick={() => void handleGuestLogin()}
             disabled={pending !== null}
             className="text-[11px] text-amber-400 hover:text-amber-300 disabled:opacity-50 font-bold underline cursor-pointer transition"
           >
-            {pending === 'Guest' ? 'Tworzenie sesji...' : 'Wejdź jako Gość (Tryb Lokalny) →'}
+            {pending === 'Guest' ? t('login.guestPending') : t('login.guest')}
           </button>
         </div>
 
@@ -163,13 +164,12 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800 text-[10px] text-slate-400 space-y-1">
           <div className="flex items-center justify-between text-slate-300 font-bold">
             <span className="flex items-center gap-1 text-emerald-400">
-              <ShieldCheck className="w-3.5 h-3.5" /> Sesja podpisana HMAC-SHA256
+              <ShieldCheck className="w-3.5 h-3.5" /> {t('login.sessionBadge')}
             </span>
-            <span>Cookie httpOnly</span>
+            <span>{t('login.cookieBadge')}</span>
           </div>
           <p className="text-[9px] text-slate-500 leading-tight">
-            Sesja jest wystawiana i weryfikowana po stronie serwera; token nie jest dostępny dla JavaScriptu
-            w przeglądarce.
+            {t('login.sessionNote')}
           </p>
         </div>
       </div>
